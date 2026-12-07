@@ -1,0 +1,13 @@
+# vLLM environment of the revision pods (2026-11-29; versions from the pods' install logs). Installed with uv into a
+# Python 3.12 venv at /workspace/vllm, see pod_setup_vllm.sh and PODS.md:
+#   uv venv /workspace/vllm --python 3.12 && uv pip install --python /workspace/vllm/bin/python -r requirements-vllm.txt
+vllm==0.33.0
+torch==2.14.0
+transformers==5.20.2
+huggingface_hub[hf_xet]==2.5.0
+hf-xet==1.8.0
+pillow==13.0.0
+matplotlib==3.11.2
+numpy==2.3.5
+shapely==2.2.0
+psutil==7.2.2

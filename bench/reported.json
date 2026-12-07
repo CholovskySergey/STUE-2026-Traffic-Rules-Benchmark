@@ -1,0 +1,22 @@
+{
+  "_about": "Zero-shot results other papers report for our models on related traffic benchmarks, copied by hand from the papers' tables (checked 2026-10-30). None of these tasks is ours: DriveCombo and CrashSight are 4-option multiple choice (chance 25%), RoadSceneVQA is open-ended; our task has 3 answers (no violation, A, B) and always answering 'no violation' scores 50%.",
+  "benchmarks": {
+    "drivecombo": {"name": "DriveCombo", "url": "https://arxiv.org/abs/2603.01637", "where": "Table 2, visual input, zero-shot",
+                   "task": "traffic-rule multiple choice on 4 CARLA front-camera frames, levels L1 (simplest) to L5 (rule conflicts)", "metric": "accuracy, 4 options"},
+    "crashsight": {"name": "CrashSight", "url": "https://arxiv.org/abs/2604.08457", "where": "Table 2, zero-shot, test split",
+                   "task": "crash-scene questions on roadside (infrastructure) camera video", "metric": "average accuracy, 4 options"},
+    "roadscenevqa": {"name": "RoadSceneVQA", "url": "https://arxiv.org/abs/2511.18286", "where": "Table 2",
+                     "task": "open-ended questions on roadside top-down camera images (448 px), incl. violation reasoning", "metric": "Exact Match / GPT-Score (0-1)"}
+  },
+  "models": {
+    "qwen25vl7b": [{"benchmark": "crashsight", "value": "62.9%"}, {"benchmark": "roadscenevqa", "value": "EM 0.152 · GPT 0.497"}],
+    "qwen25vl3b": [{"benchmark": "crashsight", "value": "58.6%"}],
+    "qwen3vl8b": [{"benchmark": "drivecombo", "value": "L1 72.5% · L5 35.0%"}],
+    "qwen3vl2b": [{"benchmark": "drivecombo", "value": "L1 61.7% · L5 25.1%"}],
+    "qwen3vl32b": [{"benchmark": "drivecombo", "value": "L1 78.5% · L5 39.9%"}],
+    "internvl3_8b": [{"benchmark": "crashsight", "value": "68.7%"}, {"benchmark": "roadscenevqa", "value": "EM 0.161 · GPT 0.532"}],
+    "internvl3_2b": [{"benchmark": "crashsight", "value": "64.2%"}, {"benchmark": "roadscenevqa", "value": "EM 0.151 · GPT 0.465"}],
+    "gemma3_4b": [{"benchmark": "drivecombo", "value": "L1 58.8% · L5 26.7%"}],
+    "gemma3_12b": [{"benchmark": "drivecombo", "value": "L1 64.3% · L5 29.5%"}]
+  }
+}

@@ -46,3 +46,23 @@ bash run_rev.sh r1                        # in tmux
 
 `pod_big_rev.sh`, `pod_h2b.sh` and `pod_fmt.sh` do the setup, clip generation and checksum themselves. Cosmos-Reason2-8B
 is gated: `pod_fmt.sh` reads a Hugging Face token from `/root/.hf_token` and deletes it after the downloads.
+
+## Screening rounds (2026-10-29 to 2026-11-08)
+
+Same image (`runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2204`), code at `/workspace/stue`.
+
+| Pod | Dates | GPUs | Container disk | Volume | $/h | Scripts |
+|---|---|---|---|---|---|---|
+| stue-bench | 2026-10-29 – 11-02 | 1 × A100 SXM 80GB | 300 GB, later 600 GB | 20 GB at `/workspace` | 1.39 | `pod_setup.sh`, `pod_start.sh`, `pod_queue.sh` (queue for `serve.py`), `sync_pod.py` |
+| stue-big | 2026-11-08 | 4 × H100 SXM | 700 GB | none | 15.96 | `pod_setup_vllm.sh`, `run_final_b.sh` |
+| stue-a100 | 2026-11-08 | 1 × A100 SXM | 300 GB | none | 1.79 | `pod_setup_hf.sh`, `serve.py` |
+| stue-tail | 2026-11-08 | 1 × A100 SXM | 250 GB | none | 1.79 | `pod_setup_vllm.sh`, `run_tail.sh` |
+
+| Environment | Where | Versions |
+|---|---|---|
+| transformers harness (`run_vlm.py`, `serve.py`), BF16 | `bench/.venv` | `requirements.txt` (torch 2.11.0+cu128, transformers 5.21.0) |
+| vLLM (`vllm_run.py`) | `/workspace/vllm` | vLLM 0.33 series, installed by `pod_setup_vllm.sh` |
+| diffusers (Qwen-Image plates: `gen_*.py`, `photo_aug.py`) | `/workspace/diff` | unpinned, see `pod_setup_hf.sh` |
+| peft (`lora_train.py`) | `/workspace/peft_pkgs` | version not recorded |
+
+`sync_pod.py` and `sync_final.sh` pull results from the pods over SSH (host aliases in `~/.ssh/config`).

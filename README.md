@@ -10,7 +10,7 @@ Code for the paper "Generative Benchmark for Traffic Rule Reasoning of Vision-La
 
 | What | Where |
 |---|---|
-| Data: model answers, clips, pod logs, LoRA adapters (CC BY 4.0) | https://doi.org/10.5281/zenodo.24948810 |
+| Data: model answers, clips, pod logs, LoRA adapters (CC BY 4.0) | https://doi.org/10.5281/zenodo.24948809 |
 | Map, SimGen scenario generator and Lean reasoner | `tobm/` submodule, https://github.com/ZdyrkoVlad/tobm/tree/simgen-opensource |
 | Pod configurations | [bench/PODS.md](bench/PODS.md) |
 | Checksums of map and clips | [bench/CHECKSUMS.md](bench/CHECKSUMS.md) |

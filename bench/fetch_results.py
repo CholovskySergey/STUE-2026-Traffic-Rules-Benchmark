@@ -1,4 +1,4 @@
-"""Download the STUE-2026 data from Zenodo (doi:10.5281/zenodo.24948810) and unpack it into this repository.
+"""Download the STUE-2026 data from Zenodo (doi:10.5281/zenodo.24948809) and unpack it into this repository.
 
 Paths inside the zips are relative to the repository root (bench/results/..., bench/scenes/...), so they land where the
 scripts read them. Each zip is checked against the record's SHA256SUMS.txt before unpacking, and every unpacked file
@@ -20,7 +20,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-RECORD = "24948810"
+RECORD = "24948810"  # version 1.0 (doi:10.5281/zenodo.24948810), the files behind the paper
 FILES = f"https://zenodo.org/records/{RECORD}/files/"
 API = f"https://zenodo.org/api/records/{RECORD}"
 HEADERS = {"User-Agent": "stue-fetch-results/1.0"}  # Zenodo refuses requests without a User-Agent

@@ -16,7 +16,7 @@ authors:
     affiliation: "National University of Kyiv-Mohyla Academy"
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.24948810
+    value: 10.5281/zenodo.24948809
     description: "Data: model answers, clips, pod logs and LoRA adapters"
 preferred-citation:
   type: conference-paper

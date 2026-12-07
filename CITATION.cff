@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "STUE-2026 Traffic Rules Benchmark"
+type: software
+license: MIT
+repository-code: "https://github.com/CholovskySergey/STUE-2026-Traffic-Rules-Benchmark"
+version: "1.0"
+authors:
+  - family-names: Cholovskyi
+    given-names: Serhii
+    orcid: "https://orcid.org/0009-0003-3343-6986"
+    affiliation: "National University of Kyiv-Mohyla Academy"
+  - family-names: Zdyrko
+    given-names: Vladyslav
+    orcid: "https://orcid.org/0009-0004-8227-2786"
+    affiliation: "National University of Kyiv-Mohyla Academy"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24948810
+    description: "Data: model answers, clips, pod logs and LoRA adapters"
+preferred-citation:
+  type: conference-paper
+  title: "Generative Benchmark for Traffic Rule Reasoning of Vision-Language Models in Smart City Camera Systems"
+  authors:
+    - family-names: Cholovskyi
+      given-names: Serhii
+      orcid: "https://orcid.org/0009-0003-3343-6986"
+    - family-names: Zdyrko
+      given-names: Vladyslav
+      orcid: "https://orcid.org/0009-0004-8227-2786"
+  conference:
+    name: "5th International Conference on Smart Technologies in Urban Engineering (STUE-2026)"
+  year: 2026

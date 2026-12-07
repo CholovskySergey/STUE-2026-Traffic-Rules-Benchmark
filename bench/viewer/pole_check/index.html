@@ -1,0 +1,257 @@
+<title>Pole-Camera Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a review bench. Controls on top, the bird's-eye reference beside the three pole cameras, a filmstrip of
+   one view below, and a site plan that shows where each camera stands. */
+:root {
+  --bg: #eef0ec; --surface: #fbfcfa; --fg: #1c2226; --muted: #5a656b; --line: #d3d8d2;
+  --accent: #a86a12; --accent-ink: #ffffff; --road: #8d9396; --grass: #cfdcc0; --mark: #ffffff;
+  --car-a: #d62728; --car-b: #1f77b4;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #13181b; --surface: #1b2226; --fg: #e3e8ea; --muted: #97a3a9; --line: #2c363b;
+  --accent: #e2a54c; --accent-ink: #1a1408; --road: #4d5559; --grass: #26332a; --mark: #c9ced0;
+  --car-a: #ef5a5b; --car-b: #4f9ad6; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #13181b; --surface: #1b2226; --fg: #e3e8ea; --muted: #97a3a9; --line: #2c363b;
+  --accent: #e2a54c; --accent-ink: #1a1408; --road: #4d5559; --grass: #26332a; --mark: #c9ced0;
+  --car-a: #ef5a5b; --car-b: #4f9ad6; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); }
+.wrap { max-width: 1440px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1 { font: 600 30px/1.1 var(--display); letter-spacing: .01em; margin: 0; text-wrap: balance; }
+h2 { font: 600 19px/1.2 var(--display); margin: 0; letter-spacing: .02em; }
+p { margin: 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+header.top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); gap: 20px; align-items: start; }
+.intro { display: grid; gap: 10px; }
+.checks { margin: 0; padding-left: 18px; display: grid; gap: 2px; color: var(--muted); max-width: 68ch; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.plan svg { display: block; width: 100%; height: auto; }
+.plan figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding-block: 10px; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+label.field { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+select, button { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 10px; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; min-width: 74px; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.time { display: flex; gap: 10px; align-items: center; flex: 1 1 320px; min-width: 0; }
+.time input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.time output { font: 500 15px var(--mono); min-width: 64px; }
+.facts { font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.chip { font: 500 12px var(--mono); padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); }
+.chip.viol { border-color: var(--car-a); color: var(--car-a); }
+.chip.comp { border-color: var(--muted); }
+.car-a { color: var(--car-a); font-weight: 600; } .car-b { color: var(--car-b); font-weight: 600; }
+
+.views { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { header.top { grid-template-columns: 1fr; } }
+.view { display: grid; gap: 6px; min-width: 0; }
+.view .head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.view .name { font: 600 15px var(--display); letter-spacing: .02em; }
+.view .spec { font: 12px var(--mono); color: var(--muted); text-align: right; }
+.frame { width: 100%; max-width: 100%; border-radius: 6px; border: 1px solid var(--line); background-color: var(--surface);
+  background-repeat: no-repeat; background-size: 1300% 100%; }
+.frame.sq { aspect-ratio: 1 / 1; } .frame.wide { aspect-ratio: 16 / 9; }
+.view .note { font-size: 12px; color: var(--muted); }
+
+.film { display: grid; gap: 10px; }
+.film .tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.film .tabs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.tile { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); text-align: left; }
+.tile[aria-current="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tile .frame { border: 0; border-radius: 0; }
+.tile span { display: block; font: 12px var(--mono); padding: 3px 6px; color: var(--muted); }
+footer { font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="intro">
+      <h1>Pole-Camera Check</h1>
+      <p>The 8 m camera over one approach (approach8), at different viewing angles: tilted up or down from the same mast, moved closer to the junction (a steeper view, but a car starting on the camera’s own approach is out of view at first), or on a roadside mast looking diagonally. Every view is rendered from the same simulated tracks as the bird’s-eye reference. Pick a clip and scrub through its 13 frames (1 Hz).</p>
+      <ul class="checks">
+        <li>Both cars stay in view, and their letter tags are readable</li>
+        <li>Heading is visible: the bonnet points forward, the cabin is set back, lamps show front and rear</li>
+        <li>The car that stops halts at its stop line, 14.1 m from the centre</li>
+        <li>Nothing is hidden: when cars overlap, the nearer one is drawn on top</li>
+      </ul>
+    </div>
+    <figure class="plan" style="margin:0">
+      <svg id="plan" viewBox="0 0 320 320" role="img" aria-label="Site plan of the junction with the three camera positions"></svg>
+      <figcaption>Site plan, north up. Dashed square: the 60 m bird’s-eye frame. Wedges: each camera’s horizontal field of view.</figcaption>
+    </figure>
+  </header>
+
+  <div class="controls">
+    <label class="field" for="clip">Clip <select id="clip"></select></label>
+    <div class="time">
+      <button id="play" class="primary" type="button">Play</button>
+      <input id="t" type="range" min="0" max="12" step="1" value="0" aria-label="Time in seconds">
+      <output id="tout" for="t">t = 0 s</output>
+    </div>
+    <div class="facts" id="facts"></div>
+  </div>
+
+  <section class="views" id="views" aria-label="Views at the selected time"></section>
+
+  <section class="film">
+    <div class="tabs" id="tabs"><h2 style="margin-right:8px">All frames</h2></div>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <footer>Frames: bird’s-eye 448 px; pole cameras rendered at 896 × 504 and shown here at 672 × 378. Arrow keys step through time.</footer>
+</div>
+
+<script>
+(async function () {
+  const data = await (await fetch("data.json")).json();
+  const N = data.frames;
+  const views = [{ id: "bev", name: "Bird’s-eye", spec: "reference, 60 m square", sq: true }]
+    .concat(data.cameras.map(c => ({ id: c.id, name: c.id, spec: specOf(c), label: c.label, sq: false })));
+  const state = { clip: data.clips[0].id, t: 0, film: views[1].id, timer: null };
+
+  function specOf(c) {
+    const [x, y, h] = c.pos, [tx, ty] = c.target;
+    const tilt = Math.round(Math.atan2(h, Math.hypot(tx - x, ty - y)) * 180 / Math.PI);
+    return `${h} m high · ${Math.round(Math.hypot(x, y))} m out · tilt ${tilt}° · ${c.hfov}° fov`;
+  }
+  const sideText = s => s === "right" ? "B approaches from A’s right" : "B approaches from A’s left";
+  function clipName(c) {
+    return `${c.rotation}° · B on A’s ${c.side} · ${c.twin === "viol" ? "violation" : "compliant"}`;
+  }
+  const url = (clip, view) => `strips/${clip}__${view}.jpg`;
+  const pos = t => `${(t / (N - 1)) * 100}% 0`;
+
+  // clip picker
+  const sel = document.getElementById("clip");
+  for (const c of data.clips) {
+    const o = document.createElement("option"); o.value = c.id; o.textContent = clipName(c); sel.append(o);
+  }
+  sel.addEventListener("change", () => { state.clip = sel.value; render(); });
+
+  // view panels
+  const viewsEl = document.getElementById("views");
+  const frames = {};
+  for (const v of views) {
+    const box = document.createElement("div"); box.className = "view";
+    box.innerHTML = `<div class="head"><span class="name">${v.name}</span><span class="spec">${v.spec}</span></div>
+      <div class="frame ${v.sq ? "sq" : "wide"}" role="img"></div>${v.label ? `<div class="note">${v.label}</div>` : ""}`;
+    viewsEl.append(box);
+    frames[v.id] = box.querySelector(".frame");
+  }
+
+  // filmstrip tabs and tiles
+  const tabs = document.getElementById("tabs");
+  for (const v of views) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = v.name; b.dataset.view = v.id;
+    b.addEventListener("click", () => { state.film = v.id; render(); });
+    tabs.append(b);
+  }
+  const strip = document.getElementById("strip");
+  const tiles = [];
+  for (let t = 0; t < N; t++) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "tile";
+    b.innerHTML = `<div class="frame"></div><span>t = ${t} s</span>`;
+    b.addEventListener("click", () => setT(t));
+    strip.append(b); tiles.push(b);
+  }
+
+  // time control
+  const slider = document.getElementById("t"), out = document.getElementById("tout"), play = document.getElementById("play");
+  slider.addEventListener("input", () => setT(+slider.value));
+  function setT(t) { state.t = (t + N) % N; renderTime(); }
+  play.addEventListener("click", () => {
+    if (state.timer) { clearInterval(state.timer); state.timer = null; play.textContent = "Play"; return; }
+    play.textContent = "Pause";
+    state.timer = setInterval(() => setT(state.t + 1), 800);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "SELECT") return;
+    if (e.key === "ArrowRight") { setT(state.t + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { setT(state.t - 1); e.preventDefault(); }
+  });
+
+  function renderTime() {
+    slider.value = state.t; out.textContent = `t = ${state.t} s`;
+    for (const v of views) {
+      frames[v.id].style.backgroundPosition = pos(state.t);
+      frames[v.id].setAttribute("aria-label", `${v.name}, ${clipName(current())}, t = ${state.t} s`);
+    }
+    tiles.forEach((b, i) => b.setAttribute("aria-current", i === state.t ? "true" : "false"));
+  }
+  const current = () => data.clips.find(c => c.id === state.clip);
+
+  function render() {
+    const c = current();
+    sel.value = c.id;
+    for (const v of views) frames[v.id].style.backgroundImage = `url("${url(c.id, v.id)}")`;
+    const film = views.find(v => v.id === state.film);
+    tiles.forEach((b, t) => {
+      const f = b.querySelector(".frame");
+      f.className = `frame ${film.sq ? "sq" : "wide"}`;
+      f.style.backgroundImage = `url("${url(c.id, film.id)}")`;
+      f.style.backgroundPosition = pos(t);
+    });
+    tabs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === state.film ? "true" : "false"));
+    const other = c.yields === "A" ? "B" : "A";
+    const car = l => `<span class="car-${l.toLowerCase()}">${l}</span>`;
+    const outcome = c.twin === "viol"
+      ? `${car(c.yields)} drives through, ${car(other)} has to stop`
+      : `${car(c.yields)} stops and lets ${car(other)} pass`;
+    document.getElementById("facts").innerHTML =
+      `<span class="chip ${c.twin}">${c.twin === "viol" ? "violation" : "compliant"}</span>
+       <span>${sideText(c.side)}, so ${car(c.yields)} must give way</span><span class="muted">${outcome}</span>`;
+    renderTime();
+  }
+
+  // site plan (metres -> svg; north up)
+  (function plan() {
+    const svg = document.getElementById("plan");
+    const x0 = -48, y1 = 36, k = 320 / 84;              // map extent x -48..36, y -48..36
+    const X = x => (x - x0) * k, Y = y => (y1 - y) * k;
+    const css = v => `var(${v})`;
+    let s = `<rect x="0" y="0" width="320" height="320" fill="${css("--grass")}"/>`;
+    s += `<rect x="0" y="${Y(7.5)}" width="320" height="${15 * k}" fill="${css("--road")}"/>`;
+    s += `<rect x="${X(-7.5)}" y="0" width="${15 * k}" height="320" fill="${css("--road")}"/>`;
+    for (const [ax, ay, bx, by] of [[-7.5, -14.1, 0, -14.1], [0, 14.1, 7.5, 14.1], [14.1, -7.5, 14.1, 0], [-14.1, 0, -14.1, 7.5]])
+      s += `<line x1="${X(ax)}" y1="${Y(ay)}" x2="${X(bx)}" y2="${Y(by)}" stroke="${css("--mark")}" stroke-width="2"/>`;
+    s += `<rect x="${X(-30)}" y="${Y(30)}" width="${60 * k}" height="${60 * k}" fill="none" stroke="${css("--fg")}" stroke-width="1" stroke-dasharray="4 3" opacity=".6"/>`;
+    const spots = new Map();  // cameras sharing a mast get one marker and one label
+    data.cameras.forEach(c => {
+      const [cx, cy] = c.pos, [tx, ty] = c.target;
+      const a = Math.atan2(ty - cy, tx - cx), half = c.hfov / 2 * Math.PI / 180, L = 34;
+      const p1 = [cx + L * Math.cos(a - half), cy + L * Math.sin(a - half)], p2 = [cx + L * Math.cos(a + half), cy + L * Math.sin(a + half)];
+      s += `<path d="M${X(cx)},${Y(cy)} L${X(p1[0])},${Y(p1[1])} L${X(p2[0])},${Y(p2[1])} Z" fill="${css("--accent")}" opacity=".08" stroke="${css("--accent")}" stroke-opacity=".45"/>`;
+      const key = `${cx},${cy}`;
+      spots.set(key, (spots.get(key) || []).concat(c.id));
+    });
+    for (const [key, ids] of spots) {
+      const [cx, cy] = key.split(",").map(Number);
+      s += `<circle cx="${X(cx)}" cy="${Y(cy)}" r="5" fill="${css("--accent")}" stroke="${css("--surface")}" stroke-width="1.5"/>`;
+      const right = cx >= -2;
+      s += `<text x="${X(cx) + (right ? 8 : -8)}" y="${Y(cy) + 4}" text-anchor="${right ? "start" : "end"}" font-family="IBM Plex Mono, monospace" font-size="10" fill="${css("--fg")}">${ids.join(", ")}</text>`;
+    }
+    s += `<text x="312" y="14" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="11" fill="${css("--fg")}">N ↑</text>`;
+    svg.innerHTML = s;
+  })();
+
+  render();
+})();
+</script>

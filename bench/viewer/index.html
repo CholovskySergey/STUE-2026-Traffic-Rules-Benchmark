@@ -1,0 +1,1152 @@
+<title>Priority Right Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header with two views; Scenarios = clip rail + player/truth + answer matrix; Progress = round summary, model table, accuracy grids. */
+:root {
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --surface-2: #f5f7f9;
+  --ink: #17202b;
+  --muted: #586474;
+  --line: #d4dae2;
+  --accent: #1f5fad;
+  --accent-ink: #ffffff;
+  --accent-soft: #dde8f6;
+  --marker: #d99a07;
+  --ok: #1f7a4a;
+  --ok-bg: #dff1e6;
+  --bad: #b93a2f;
+  --bad-bg: #f9e3df;
+  --idle-bg: #e8ecf0;
+  --sign-red: #c8102e;
+  --sign-white: #ffffff;
+  --sign-black: #111111;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10151b; --surface: #18202a; --surface-2: #1d2632; --ink: #e4e9ef; --muted: #98a3b2; --line: #2c3745;
+    --accent: #6ea6f2; --accent-ink: #0c1420; --accent-soft: #1d3150; --marker: #f0b63a;
+    --ok: #63cf91; --ok-bg: #163126; --bad: #f2867a; --bad-bg: #3b201d; --idle-bg: #232d39;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10151b; --surface: #18202a; --surface-2: #1d2632; --ink: #e4e9ef; --muted: #98a3b2; --line: #2c3745;
+  --accent: #6ea6f2; --accent-ink: #0c1420; --accent-soft: #1d3150; --marker: #f0b63a;
+  --ok: #63cf91; --ok-bg: #163126; --bad: #f2867a; --bad-bg: #3b201d; --idle-bg: #232d39;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-size: 0.86em; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1400px; margin: 0 auto; }
+
+/* header */
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding-block: 10px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand svg { flex: none; }
+.brand h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.55rem; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1; }
+.brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+nav.tabs { display: flex; gap: 4px; margin-left: auto; }
+nav.tabs a { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; color: var(--muted); padding: 6px 14px; border-radius: var(--radius); }
+nav.tabs a[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+nav.tabs a:not([aria-current="page"]):hover { background: var(--accent-soft); color: var(--ink); }
+.stamp { color: var(--muted); font-size: 0.82rem; width: 100%; }
+@media (min-width: 900px) { .stamp { width: auto; } }
+
+main .wrap { padding-block: 20px 48px; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; letter-spacing: 0.02em; text-transform: uppercase; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; letter-spacing: 0.04em; text-transform: uppercase; margin: 0; color: var(--muted); }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.loading { padding: 48px 0; color: var(--muted); }
+
+/* scenarios layout */
+.scen { display: grid; gap: 20px; grid-template-columns: 1fr; }
+@media (min-width: 1000px) { .scen { grid-template-columns: 290px minmax(0, 1fr); align-items: start; } }
+.rail { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 1000px) { .rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); max-height: calc(100vh - 96px); overflow-y: auto; padding-right: 4px; } }
+.rail-group { display: grid; gap: 6px; }
+.rail-list { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+@media (min-width: 1000px) { .rail-list { grid-template-columns: 1fr; } }
+.clip-btn { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; padding: 6px 8px 6px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.clip-btn:hover { border-color: var(--accent); }
+.clip-btn[aria-pressed="true"] { border-color: var(--marker); box-shadow: inset 0 0 0 1px var(--marker); }
+.thumb { width: 52px; height: 52px; border-radius: 4px; background-color: var(--idle-bg); background-repeat: no-repeat; }
+.clip-btn .name { font-family: var(--font-mono); font-size: 0.8rem; }
+.clip-btn .meta { font-size: 0.82rem; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.score { display: inline-flex; align-items: center; gap: 6px; }
+.score i { display: block; width: 46px; height: 5px; border-radius: 3px; background: var(--idle-bg); overflow: hidden; }
+.score i b { display: block; height: 100%; background: var(--ok); }
+
+.detail { display: grid; gap: 20px; min-width: 0; }
+.stage { display: grid; gap: 20px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .stage { grid-template-columns: minmax(0, 448px) minmax(0, 1fr); } }
+.player { padding: 12px; display: grid; gap: 10px; }
+.frame { width: 100%; max-width: 100%; aspect-ratio: 1; border-radius: 4px; background-color: var(--idle-bg); background-repeat: no-repeat; image-rendering: auto; }
+.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.controls input[type="range"] { flex: 1 1 140px; min-width: 0; accent-color: var(--accent); }
+.tlabel { font-family: var(--font-mono); font-size: 0.85rem; min-width: 5.5ch; }
+.btn { border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--radius); padding: 5px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 5.5em; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.seg button { border: 0; background: var(--surface-2); padding: 5px 10px; cursor: pointer; font-size: 0.88rem; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+
+.facts { padding: 16px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.facts h2 { font-size: 1.6rem; }
+.truth { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--line); }
+.truth .flag { flex: none; font-family: var(--font-display); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.9rem; padding: 3px 8px; border-radius: 4px; }
+.flag.viol { background: var(--bad-bg); color: var(--bad); }
+.flag.comp { background: var(--ok-bg); color: var(--ok); }
+dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 0.92rem; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; }
+.car { display: inline-flex; align-items: center; gap: 6px; }
+.car::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+details.transcript summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+details.transcript pre { margin: 8px 0 0; padding: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.5; white-space: pre-wrap; max-height: 260px; overflow: auto; }
+
+.preds { padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.preds-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.preds-head select { padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); max-width: 100%; }
+.run-note { color: var(--muted); font-size: 0.88rem; max-width: 80ch; margin: 0; }
+.table-scroll { overflow-x: auto; min-width: 0; }
+table.matrix { border-collapse: separate; border-spacing: 3px; font-size: 0.85rem; }
+table.matrix th { font-weight: 600; text-align: center; padding: 2px 4px; white-space: nowrap; }
+table.matrix thead tr:first-child th { font-family: var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.85rem; color: var(--muted); border-bottom: 2px solid var(--line); }
+table.matrix thead tr:nth-child(2) th { font-family: var(--font-mono); font-weight: 500; font-size: 0.74rem; color: var(--muted); }
+table.matrix tbody th { text-align: left; padding-right: 12px; }
+table.matrix tbody th small { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+td.cell { padding: 0; }
+td.cell button { display: block; width: 3.4em; height: 2.1em; border: 1px solid transparent; border-radius: 4px; cursor: pointer; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500; }
+.v-ok { background: var(--ok-bg); color: var(--ok); }
+.v-bad { background: var(--bad-bg); color: var(--bad); }
+.v-err { background: var(--idle-bg); color: var(--muted); text-decoration: line-through; }
+.v-wait { background: repeating-linear-gradient(135deg, var(--idle-bg) 0 4px, transparent 4px 8px); color: var(--muted); cursor: default !important; }
+td.cell button[aria-pressed="true"] { border-color: var(--marker); box-shadow: 0 0 0 1px var(--marker); }
+td.rowsum { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); padding-left: 8px; white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend b { display: inline-block; min-width: 2.6em; text-align: center; padding: 1px 4px; border-radius: 3px; font-family: var(--font-mono); font-weight: 500; font-size: 0.75rem; }
+
+.answer { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; min-width: 0; }
+.answer-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
+.answer-head strong { font-size: 1rem; }
+.answer pre { margin: 0; padding: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 460px; overflow: auto; }
+.empty { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+/* progress */
+.prog { display: grid; gap: 20px; }
+.summary { padding: 18px; display: grid; gap: 14px; }
+.bigbar { height: 14px; border-radius: 7px; background: var(--idle-bg); overflow: hidden; display: flex; }
+.bigbar b { display: block; height: 100%; background: var(--accent); }
+.bigbar b.e { background: var(--bad); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { display: grid; gap: 2px; }
+.stat .v { font-family: var(--font-display); font-weight: 700; font-size: 1.7rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat .v small { font-size: 0.6em; color: var(--muted); font-weight: 600; }
+.stat .k { color: var(--muted); font-size: 0.82rem; }
+table.grid { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+table.grid th, table.grid td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+table.grid thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
+table.grid td.r, table.grid th.r { text-align: right; }
+table.grid td small { display: block; color: var(--muted); font-size: 0.78rem; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.03em; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.s-done { background: var(--ok-bg); color: var(--ok); }
+.s-running { background: var(--accent-soft); color: var(--accent); }
+.s-running::before { animation: pulse 1.4s ease-in-out infinite; }
+.s-downloading { background: var(--idle-bg); color: var(--marker); }
+.s-queued, .s-waiting { background: var(--idle-bg); color: var(--muted); }
+.s-failed { background: var(--bad-bg); color: var(--bad); }
+@keyframes pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .s-running::before { animation: none; } }
+.minibar { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.minibar i { flex: 1; height: 7px; border-radius: 4px; background: var(--idle-bg); overflow: hidden; display: flex; }
+.minibar i b { display: block; height: 100%; background: var(--accent); }
+.minibar i b.e { background: var(--bad); }
+.minibar span { font-family: var(--font-mono); font-size: 0.78rem; white-space: nowrap; }
+td.heat { text-align: center; font-family: var(--font-mono); font-size: 0.82rem; }
+td.rep { font-size: 0.84rem; white-space: nowrap; }
+table.grid a { color: var(--accent); }
+.two { display: grid; gap: 20px; grid-template-columns: 1fr; }
+@media (min-width: 1000px) { .two { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.section { padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.section p { margin: 0; color: var(--muted); font-size: 0.88rem; max-width: 75ch; }
+
+/* perception probe */
+#p-clip { padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); max-width: 100%; }
+.seg.wrap-seg { flex-wrap: wrap; }
+.req-body { margin: 0; padding: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.req-body .thumb { display: inline-block; width: 60px; height: 60px; margin: 2px; vertical-align: middle; border: 1px solid var(--line); cursor: zoom-in; }
+.req-body .thumb:hover { border-color: var(--accent); }
+.req-video { display: inline-block; padding: 1px 8px; border-radius: 4px; background: var(--accent-soft); font-family: var(--font-body); font-size: 0.82rem; }
+pre.req-sys, .pcard pre { margin: 0; padding: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+.pcard pre { max-height: 320px; }
+.pcard { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--font-mono); font-size: 0.75rem; padding: 2px 7px; border-radius: 4px; }
+table.ptable td.heat { min-width: 3.4em; }
+table.ptable td strong { white-space: nowrap; }
+table.ptable tr.group-start td { border-top: 2px solid var(--line); }
+table.ptable td .pill { margin-top: 4px; }
+img.ex { width: 64px; height: 64px; border-radius: 4px; border: 1px solid var(--line); display: block; }
+.section-sub { display: grid; gap: 8px; min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+figure.gen { margin: 0; display: grid; gap: 6px; }
+figure.gen img { width: 100%; height: auto; border-radius: 4px; border: 1px solid var(--line); }
+figure.gen figcaption { color: var(--muted); font-size: 0.85rem; }
+#p-research { min-width: 0; }
+details.brief { margin: 10px 0; border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; min-width: 0; max-width: 100%; }
+details.brief summary { cursor: pointer; }
+.md { line-height: 1.55; overflow-wrap: anywhere; }
+.md h3, .md h4, .md h5 { margin: 18px 0 6px; }
+.md ul, .md ol { padding-left: 1.3rem; margin: 6px 0; }
+.md code { font-family: var(--font-mono); font-size: 0.85em; }
+.md a { color: var(--accent); }
+.md .table-scroll { margin: 8px 0; max-width: 100%; overflow-x: auto; }
+/* Revision tab (revision.json, export_revision.py). Series colors: the dataviz reference palette, slots 1-4, with
+   its own dark steps; the dot plot uses slots 1-3 only (validated all-pairs), the elevation lines 1-4 (adjacent). */
+#rev { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; }  /* on the tab, so the legends get them too */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #rev { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; } }
+:root[data-theme="dark"] #rev { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; }
+.rev-viz { position: relative; min-height: 120px; }
+.rev-viz svg { display: block; width: 100%; height: auto; overflow: visible; }
+.rev-viz text { fill: var(--muted); font-size: 11px; font-family: var(--font-body); }
+.rev-viz text.lbl { fill: var(--ink); font-size: 12px; }
+.rev-viz .gridl { stroke: var(--line); }
+.rev-viz .ref { stroke: var(--muted); stroke-dasharray: 4 3; }
+.rev-tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 14px rgb(0 0 0 / 0.14); padding: 8px 10px; font-size: 0.82rem; line-height: 1.4; color: var(--ink); max-width: 280px; z-index: 5; }
+.rev-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+table.grid td.sig { font-weight: 600; color: var(--ink); }
+table.grid tr.first td { border-top: 2px solid var(--line); }
+.rev-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="40" height="36" viewBox="0 0 40 36" role="img" aria-label="Warning sign: crossroads with equal roads">
+        <path d="M20 2 L38 34 H2 Z" fill="var(--sign-white)" stroke="var(--sign-red)" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M14 16 L26 28 M26 16 L14 28" stroke="var(--sign-black)" stroke-width="3" stroke-linecap="round" fill="none"/>
+      </svg>
+      <div>
+        <h1>Priority Right Bench</h1>
+        <p>Priority to the right at an unregulated X-crossing · 16 clips · VLM verdicts</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <a href="#scenarios" data-tab="scenarios" aria-current="page">Scenarios</a>
+      <a href="#progress" data-tab="progress">Progress</a>
+      <a href="#perception" data-tab="perception">Perception</a>
+      <a href="#revision" data-tab="revision">Revision</a>
+    </nav>
+    <div class="stamp num" id="stamp">Loading data…</div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section id="view-scenarios">
+      <p class="loading" id="loading">Loading clips and model answers…</p>
+      <div class="scen" id="scen" hidden>
+        <aside class="rail" id="rail" aria-label="Clips"></aside>
+        <div class="detail">
+          <div class="stage">
+            <div class="panel player">
+              <div class="frame" id="frame" role="img" aria-label="Bird's-eye-view frame"></div>
+              <div class="controls">
+                <button class="btn primary" id="play" type="button">Play</button>
+                <input type="range" id="scrub" min="0" max="12" value="0" step="1" aria-label="Time in seconds">
+                <span class="tlabel num" id="tlabel">t = 0 s</span>
+              </div>
+              <div class="controls">
+                <div class="seg" role="group" aria-label="Frame set" id="viewseg">
+                  <button type="button" data-view="plain" aria-pressed="true">Plain</button>
+                  <button type="button" data-view="A" aria-pressed="false">Car A marked</button>
+                  <button type="button" data-view="B" aria-pressed="false">Car B marked</button>
+                </div>
+                <div class="seg" role="group" aria-label="Playback speed" id="speedseg">
+                  <button type="button" data-speed="1" aria-pressed="true">1×</button>
+                  <button type="button" data-speed="3" aria-pressed="false">3×</button>
+                </div>
+              </div>
+            </div>
+            <div class="panel facts" id="facts"></div>
+          </div>
+          <div class="panel preds">
+            <div class="preds-head">
+              <h2>Model answers</h2>
+              <label class="eyebrow" for="runsel">Round</label>
+              <select id="runsel"></select>
+            </div>
+            <p class="run-note" id="runnote"></p>
+            <div class="legend">
+              <span><b class="v-ok">A</b> right answer</span>
+              <span><b class="v-bad">B</b> wrong answer</span>
+              <span><b class="v-wait">…</b> not answered yet</span>
+              <span><b class="v-err">err</b> failed query</span>
+              <span>Cell text: car the model blames, <span class="mono">none</span> = no violation, <span class="mono">?</span> = abstained or no parsable answer</span>
+            </div>
+            <div class="table-scroll"><table class="matrix" id="matrix"></table></div>
+            <div class="answer" id="answer"><p class="empty">Select a cell to read the model's full answer.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-revision" hidden>
+      <div class="prog" id="rev"><p class="loading">Loading the revision results…</p></div>
+    </section>
+
+    <section id="view-progress" hidden>
+      <div class="prog" id="prog"></div>
+    </section>
+
+    <section id="view-perception" hidden>
+      <div class="prog">
+        <div class="panel section" id="p-summary"><p class="loading">Loading the perception probe…</p></div>
+        <div class="stage">
+          <div class="panel player">
+            <select id="p-clip" aria-label="Clip"></select>
+            <div class="frame" id="p-frame" role="img" aria-label="Bird's-eye-view frame"></div>
+            <div class="controls">
+              <input type="range" id="p-scrub" min="0" max="12" value="3" step="1" aria-label="Time in seconds">
+              <span class="tlabel num" id="p-tlabel">t = 3 s</span>
+            </div>
+          </div>
+          <div class="panel facts" id="p-truth"></div>
+        </div>
+        <div class="panel section" id="p-request"></div>
+        <div class="panel section" id="p-answers"></div>
+        <div class="panel section" id="p-research" hidden></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const COND = { blind: "Blind", transcript: "Transcript", bev_single: "Single frame", bev_seq: "Frames", bev_seq_transcript: "Frames + transcript", bev_video: "Video",
+  bev_seq_896: "Frames 896 px", bev_seq_transcript_896: "Frames 896 px + transcript", bev_video_896: "Video 896 px" };
+const COND_ORDER = Object.keys(COND);
+const PROMPT_NOTE = { p0: "pilot prompt", p1: "clearer scene, FINAL line", p2: "p1 + rule text", p3: "p2 + fixed steps", p4: "p3 + right/left lookup", p5: "p2 + right/left lookup", p6: "diagnostic: names who must yield", p7: "official rule wording, with national rule numbers", c2: "one question per car, car marked", u0: "pilot prompt, universal wording", u2: "rule text, universal wording", u7: "official rule wording as universal rules" };
+const ruleName = (s) => { const t = String(s ?? "").replace(/^[\d.\s]+/, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+const COLOR = { red: "#d0312d", blue: "#2f6fd6", green: "#2e9e5b", yellow: "#e0b000", orange: "#e57a1f", purple: "#8a4fc7", white: "#e9e9e9", black: "#333" };
+const ROT = { 0: "unrotated", 90: "rotated 90°", 180: "rotated 180°", 270: "rotated 270°" };
+
+const state = { data: null, clip: null, view: "plain", frame: 0, speed: 1, timer: null, run: null, cell: null,
+  probe: null, prun: "see1", pvar: "orig", pclip: "r000_left_viol", pframe: null, pq: "json_frame", pc: "bev_single", pm: null };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (c, n) => (n ? Math.round((100 * c) / n) + "%" : "–");
+const modelName = (t) => state.data.models[t]?.name ?? t;
+const asUtc = (s) => (s ? new Date(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : s + "Z") : null);
+const hm = (d) => (d ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "–");
+const dur = (sec) => { if (!isFinite(sec) || sec <= 0) return "–"; const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
+
+function short(a) {
+  if (!a) return "…";
+  if (a.said === "error") return "err";
+  if (a.said.startsWith("blames ")) return a.said.slice(7) === "None" ? "?" : a.said.slice(7);
+  return { "no violation": "none", "says it violated": "viol", "says it complied": "ok" }[a.said] ?? "?";
+}
+function truthText(label) { return label.violation ? `Car ${label.violator} violated` : "No violation"; }
+
+/* ---------- data indexes ---------- */
+function index(data) {
+  data.byRun = {};
+  for (const a of data.answers) {
+    const r = (data.byRun[a.run] ??= { byClip: {}, list: [] });
+    r.list.push(a);
+    ((r.byClip[a.clip] ??= {})[`${a.model}|${a.prompt}|${a.target ?? ""}|${a.condition}`] = a);
+  }
+}
+function columns(run) {
+  const seen = new Map();
+  const add = (cond, prompt, target) => { const k = `${prompt}|${target ?? ""}|${cond}`; if (!seen.has(k)) seen.set(k, { cond, prompt, target }); };
+  if (run.plan) for (const c of run.plan.conditions) for (const p of run.plan.prompts) add(c, p, null);
+  for (const a of state.data.byRun[run.run]?.list ?? []) add(a.condition, a.prompt, a.target);
+  return [...seen.values()].sort((x, y) => COND_ORDER.indexOf(x.cond) - COND_ORDER.indexOf(y.cond) || x.prompt.localeCompare(y.prompt) || String(x.target).localeCompare(String(y.target)));
+}
+
+/* ---------- scenarios ---------- */
+function spriteStyle(el, clip, view, frame) {
+  const n = clip.frames;
+  el.style.backgroundImage = `url("sprites/${clip.clip}__${view}.png")`;
+  el.style.backgroundSize = `${n * 100}% 100%`;
+  el.style.backgroundPosition = `${(frame / (n - 1)) * 100}% 0`;
+}
+function clipScore(clipName) {
+  const r = state.data.byRun[state.run]?.byClip[clipName];
+  if (!r) return [0, 0];
+  const vals = Object.values(r).filter((a) => !a.error);
+  return [vals.filter((a) => a.correct).length, vals.length];
+}
+function describe(clip) {
+  const side = clip.side === "right" ? "B comes from A's right" : "B comes from A's left";
+  return `${clip.twin === "viol" ? "Violation" : "Compliant"} · ${side}`;
+}
+function renderRail() {
+  const groups = [["dev", "Dev clips · unrotated"], ["test", "Held-out clips · rotated"]];
+  $("rail").innerHTML = groups.map(([split, title]) => {
+    const items = state.data.clips.filter((c) => c.split === split).map((c) => {
+      const [k, n] = clipScore(c.clip);
+      return `<button class="clip-btn" type="button" data-clip="${c.clip}" aria-pressed="${c.clip === state.clip?.clip}">
+        <span class="thumb" data-thumb="${c.clip}"></span>
+        <span style="min-width:0"><span class="name">${c.clip}</span>
+        <span class="meta"><span>${c.twin === "viol" ? "violation" : "compliant"}, B on ${c.side}</span>
+        <span class="score num" title="${k} of ${n} answers right in this round"><i><b style="width:${n ? (100 * k) / n : 0}%"></b></i>${n ? `${k}/${n}` : "–"}</span></span></span></button>`;
+    }).join("");
+    return `<div class="rail-group"><h3>${title}</h3><div class="rail-list">${items}</div></div>`;
+  }).join("");
+  for (const el of document.querySelectorAll("[data-thumb]")) {
+    const c = state.data.clips.find((x) => x.clip === el.dataset.thumb);
+    spriteStyle(el, c, "plain", c.keyframe);
+  }
+  for (const b of document.querySelectorAll(".clip-btn")) b.addEventListener("click", () => selectClip(b.dataset.clip, true));
+}
+function renderFacts() {
+  const c = state.clip;
+  const car = (k) => `<span class="car" style="--c:${COLOR[c.colors[k]] ?? "var(--muted)"}">car ${k}, ${esc(c.colors[k])}</span>`;
+  $("facts").innerHTML = `
+    <div><div class="eyebrow">${c.split === "dev" ? "Dev clip" : "Held-out clip"} · ${ROT[c.rotation] ?? c.rotation + "°"}</div><h2 class="mono" style="font-family:var(--font-mono);font-size:1.25rem;text-transform:none;letter-spacing:0">${c.clip}</h2></div>
+    <div class="truth"><span class="flag ${c.label.violation ? "viol" : "comp"}">${c.label.violation ? "Violation" : "Compliant"}</span>
+      <div><strong>Ground truth: ${truthText(c.label)}</strong><br><span style="color:var(--muted);font-size:.9rem">${c.label.violation ? esc(ruleName(c.label.rule)) + ". " : ""}${describe(c)}.</span></div></div>
+    <dl class="kv"><dt>Cars</dt><dd>${car("A")} · ${car("B")}</dd>
+      <dt>Approach</dt><dd>${c.side === "right" ? "B approaches from A's right, so A must give way" : "B approaches from A's left, so B must give way"}</dd>
+      <dt>Twin</dt><dd>${c.twin === "viol" ? "the car that must give way goes first" : "the car that must give way waits"}</dd>
+      <dt>Frames</dt><dd class="num">${c.frames}, one per second (single-frame input uses t = ${c.keyframe} s)</dd></dl>
+    <details class="transcript"><summary>Tracker transcript (the text input)</summary><pre>${esc(c.transcript)}</pre></details>`;
+}
+function renderFrame() {
+  spriteStyle($("frame"), state.clip, state.view, state.frame);
+  $("scrub").value = state.frame;
+  $("tlabel").textContent = `t = ${state.frame} s`;
+}
+function setPlaying(on) {
+  clearInterval(state.timer);
+  state.timer = null;
+  $("play").textContent = on ? "Pause" : "Play";
+  if (!on) return;
+  if (state.frame >= state.clip.frames - 1) state.frame = 0;
+  renderFrame();
+  state.timer = setInterval(() => {
+    if (state.frame >= state.clip.frames - 1) return setPlaying(false);
+    state.frame += 1;
+    renderFrame();
+  }, 1000 / state.speed);
+}
+function renderRunSelect() {
+  const live = state.data.live_runs, rank = (r) => (live.includes(r.run) ? live.indexOf(r.run) : 99);
+  const runs = state.data.runs.slice().sort((a, b) => rank(a) - rank(b) || b.started.localeCompare(a.started));
+  $("runsel").innerHTML = runs.map((r) => {
+    const n = state.data.byRun[r.run]?.list.length ?? 0;
+    const where = r.quant.includes("bf16") ? "RunPod A100" : "laptop";
+    const fmt = r.style === "native" ? "native formats" : live.includes(r.run) ? "uniform format" : "earlier wording";
+    return `<option value="${r.run}">${r.run} · ${where} · ${fmt} · ${r.models.length} model${r.models.length > 1 ? "s" : ""}${r.per_car ? " · per car" : ""} · ${n} answers</option>`;
+  }).join("");
+  $("runsel").value = state.run;
+}
+function renderMatrix() {
+  const run = state.data.runs.find((r) => r.run === state.run);
+  $("runnote").textContent = run.change;
+  const cols = columns(run);
+  const answers = state.data.byRun[run.run]?.byClip[state.clip.clip] ?? {};
+  const groups = [];
+  for (const c of cols) { const g = groups.at(-1); if (g && g.cond === c.cond) g.n++; else groups.push({ cond: c.cond, n: 1 }); }
+  let html = `<thead><tr><th></th>${groups.map((g) => `<th colspan="${g.n}">${COND[g.cond] ?? g.cond}</th>`).join("")}<th></th></tr>
+    <tr><th></th>${cols.map((c) => `<th title="${esc(PROMPT_NOTE[c.prompt] ?? "")}">${c.prompt}${c.target ? "·" + c.target : ""}</th>`).join("")}<th></th></tr></thead><tbody>`;
+  for (const m of run.models) {
+    let k = 0, n = 0;
+    const cells = cols.map((c) => {
+      const key = `${m}|${c.prompt}|${c.target ?? ""}|${c.cond}`;
+      const a = answers[key];
+      if (a && !a.error) { n++; k += a.correct; }
+      const cls = !a ? "v-wait" : a.error ? "v-err" : a.correct ? "v-ok" : "v-bad";
+      const title = !a ? "not answered yet" : a.error ? "failed: " + a.error : `${a.said} · ${a.correct ? "right" : "wrong"}`;
+      return `<td class="cell"><button type="button" class="${cls}" data-key="${esc(key)}" ${a ? "" : "disabled"} title="${esc(title)}" aria-pressed="${state.cell === key}">${short(a)}</button></td>`;
+    }).join("");
+    const info = state.data.models[m];
+    const fmt = run.style === "native" ? ` · ${state.data.native[m] ?? "plain"} format` : "";
+    html += `<tr><th>${esc(modelName(m))}${info ? `<small>${esc(info.about)}${esc(fmt)}</small>` : ""}</th>${cells}<td class="rowsum num">${n ? `${k}/${n}` : ""}</td></tr>`;
+  }
+  $("matrix").innerHTML = html + "</tbody>";
+  for (const b of $("matrix").querySelectorAll("button[data-key]")) b.addEventListener("click", () => { state.cell = b.dataset.key; renderMatrix(); renderAnswer(); });
+}
+function renderAnswer() {
+  const a = state.cell && state.data.byRun[state.run]?.byClip[state.clip.clip]?.[state.cell];
+  if (!a) { $("answer").innerHTML = `<p class="empty">Select a cell to read the model's full answer.</p>`; return; }
+  const truth = a.target ? (state.clip.label.violation && state.clip.label.violator === a.target ? `car ${a.target} violated` : `car ${a.target} complied`) : truthText(state.clip.label).toLowerCase();
+  $("answer").innerHTML = `
+    <div class="answer-head"><strong>${esc(modelName(a.model))}</strong><span class="mono">${a.prompt}${a.target ? " · car " + a.target : ""} · ${COND[a.condition] ?? a.condition}</span>
+      <span class="pill ${a.error ? "s-failed" : a.correct ? "s-done" : "s-failed"}">${a.error ? "failed" : a.correct ? "right" : "wrong"}</span></div>
+    <dl class="kv"><dt>Model said</dt><dd>${esc(a.said)}${a.parsed?.rule ? ` <span style="color:var(--muted)">(rule: ${esc(a.parsed.rule)})</span>` : ""}</dd>
+      <dt>Truth</dt><dd>${esc(truth)}</dd>
+      <dt>Cost</dt><dd class="num">${a.out_tokens} output tokens · ${a.seconds} s per query${a.finished ? " · finished " + esc(a.finished.replace("T", " ")) : ""}</dd>
+      ${a.error ? `<dt>Error</dt><dd class="mono">${esc(a.error)}</dd>` : ""}</dl>
+    <pre>${esc(a.answer || "(empty answer)")}</pre>`;
+}
+function selectClip(name, scrollTop) {
+  state.clip = state.data.clips.find((c) => c.clip === name) ?? state.data.clips[0];
+  state.frame = state.clip.keyframe;
+  setPlaying(false);
+  for (const b of document.querySelectorAll(".clip-btn")) b.setAttribute("aria-pressed", b.dataset.clip === state.clip.clip);
+  renderFacts(); renderFrame(); renderMatrix(); renderAnswer();
+  if (scrollTop && window.innerWidth < 1000) $("frame").scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+/* ---------- progress ---------- */
+function renderProgress() {
+  const d = state.data, pod = d.pod || {}, P = d.progress;
+  const planned = P.reduce((s, p) => s + p.planned, 0), answered = P.reduce((s, p) => s + p.answered, 0);
+  const errors = P.reduce((s, p) => s + p.errors, 0), correct = P.reduce((s, p) => s + p.correct, 0);
+  const synced = asUtc(pod.synced), rented = asUtc(pod.rented_at);
+  const rate = pod.pod?.costPerHr ?? 1.39;
+  const spent = synced && rented ? ((synced - rented) / 3.6e6) * rate : null;
+  // rough time left: measured seconds per query, scaled by model size for models that have not started
+  const measured = P.filter((p) => p.answered >= 8).map((p) => p.seconds / p.answered / (d.models[p.model]?.params ?? 8.3));
+  const perB = measured.length ? measured.reduce((a, b) => a + b, 0) / measured.length : null;
+  let left = 0;
+  for (const p of P) {
+    if (p.status === "done" || p.status === "failed") continue;
+    const spq = p.answered >= 8 ? p.seconds / p.answered : perB ? perB * (d.models[p.model]?.params ?? 8.3) : null;
+    if (spq == null) { left = null; break; }
+    left += (p.planned - p.answered) * spq;
+  }
+  const gpu = pod.gpu ? `${Math.round(pod.gpu.util)}% · ${(pod.gpu.mem_used / 1024).toFixed(0)} of ${(pod.gpu.mem_total / 1024).toFixed(0)} GB` : "–";
+
+  const fmtOf = (run, m) => (d.runs.find((r) => r.run === run)?.style === "native" ? d.native[m] ?? "plain" : "plain");
+  const rows = P.map((p) => {
+    const info = d.models[p.model] ?? {};
+    const spq = p.answered ? p.seconds / p.answered : null;
+    const eta = p.status === "running" && spq ? dur((p.planned - p.answered) * spq) : "–";
+    const okW = (100 * p.answered) / p.planned, errW = (100 * p.errors) / p.planned;
+    return `<tr><td><strong>${esc(info.name ?? p.model)}</strong><small>${esc(info.about ?? "")} · ${info.params ?? "?"}B</small></td>
+      <td><span class="mono">${esc(p.run)}</span><small>${esc(fmtOf(p.run, p.model))} format</small></td>
+      <td><span class="pill s-${p.status}">${p.status}</span></td>
+      <td><div class="minibar"><i><b style="width:${okW}%"></b><b class="e" style="width:${errW}%"></b></i><span>${p.answered}/${p.planned}</span></div></td>
+      <td class="r num">${p.answered ? `${pct(p.correct, p.answered)} <small>${p.correct}/${p.answered}</small>` : "–"}</td>
+      <td class="r num">${p.answered ? pct(p.no_answer, p.answered) : "–"}</td>
+      <td class="r num">${p.errors || "–"}</td>
+      <td class="r num">${spq ? spq.toFixed(1) + " s" : "–"}</td>
+      <td class="num">${p.first ? hm(asUtc(p.first)) + "–" + hm(asUtc(p.last)) : "–"}</td>
+      <td class="r num">${eta}</td></tr>`;
+  }).join("");
+
+  // accuracy by input and by prompt, one row per live round and model
+  const answeredIn = (run, m) => (d.byRun[run]?.list ?? []).filter((a) => a.model === m && !a.error);
+  const livePlan = d.runs.find((r) => r.live)?.plan ?? { conditions: [], prompts: [] };
+  const conds = livePlan.conditions, prompts = livePlan.prompts;
+  const cellOf = (list) => { const n = list.length, k = list.filter((a) => a.correct).length; if (!n) return `<td class="heat">–</td>`;
+    const x = k / n, bg = x >= 0.5 ? `color-mix(in srgb, var(--ok-bg) ${Math.round(40 + 120 * (x - 0.5))}%, var(--surface))` : `color-mix(in srgb, var(--bad-bg) ${Math.round(40 + 120 * (0.5 - x))}%, var(--surface))`;
+    return `<td class="heat" style="background:${bg}" title="${k} of ${n} right">${Math.round(100 * x)}%</td>`; };
+  const accRows = P.filter((p) => p.answered).map((p) => {
+    const mine = answeredIn(p.run, p.model);
+    return `<tr><td>${esc(modelName(p.model))}<small>${esc(p.run)} · ${esc(fmtOf(p.run, p.model))}</small></td>${conds.map((c) => cellOf(mine.filter((a) => a.condition === c))).join("")}${prompts.map((q) => cellOf(mine.filter((a) => a.prompt === q))).join("")}${cellOf(mine)}</tr>`;
+  }).join("");
+
+  // one model, every setup: uniform vs native format, the old country-specific wording, the laptop's 4-bit runs
+  const score = (run, m) => { const l = answeredIn(run, m); return l.length ? `${pct(l.filter((a) => a.correct).length, l.length)} <small>${l.length}</small>` : "–"; };
+  const laptopRun = (m) => d.runs.filter((r) => r.quant.includes("4bit") && !r.per_car && answeredIn(r.run, m).length)
+    .sort((a, b) => answeredIn(b.run, m).length - answeredIn(a.run, m).length)[0];
+  const rep = d.reported ?? { benchmarks: {}, models: {} };
+  const reportedCell = (m) => (rep.models[m] ?? []).map((r) => { const b = rep.benchmarks[r.benchmark];
+    return `<a href="${esc(b.url)}" target="_blank" rel="noopener" title="${esc(`${b.task}; ${b.metric}; ${b.where}`)}">${esc(b.name)}</a> <span class="num">${esc(r.value)}</span>`; }).join("<br>") || `<small>no reported result</small>`;
+  const cmp = Object.keys(d.hf ?? d.models).map((m) => {
+    const lap = laptopRun(m);
+    const link = d.hf?.[m] ? `<a href="https://huggingface.co/${esc(d.hf[m])}" target="_blank" rel="noopener">${esc(modelName(m))}</a>` : esc(modelName(m));
+    const deferred = d.deferred?.[m];
+    const nat = d.native[m] ? score("nat1", m) : `<small>same as uniform</small>`;
+    const noVideo = d.no_video?.[m];
+    return `<tr><td>${link}<small>${esc(d.models[m]?.about ?? "")}${deferred ? " · deferred: " + esc(deferred) : ""}${noVideo ? " · video inputs skipped: " + esc(noVideo) : ""}</small></td>
+      <td class="rep">${reportedCell(m)}</td>
+      <td class="r num">${deferred ? "<small>deferred</small>" : score("uni1", m)}</td><td class="r num">${deferred ? "–" : nat}</td>
+      <td class="r num">${score("pod1", m)}</td><td class="r num">${lap ? score(lap.run, m) + ` <small class="mono">${lap.run}</small>` : "–"}</td></tr>`;
+  }).join("");
+
+  $("prog").innerHTML = `
+    <div class="panel summary">
+      <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline"><h2>RunPod rounds ${d.live_runs.map(esc).join(" + ")}</h2>
+        <span style="color:var(--muted)">${esc(pod.pod?.machine?.gpuDisplayName ?? "A100")} 80 GB · BF16 · ${P.length} model rounds × ${P[0]?.planned ?? 0} queries · pod ${esc(pod.pod?.desiredStatus?.toLowerCase() ?? "unknown")}</span></div>
+      <div class="bigbar" title="${answered} answered, ${errors} failed, of ${planned}"><b style="width:${(100 * answered) / planned}%"></b><b class="e" style="width:${(100 * errors) / planned}%"></b></div>
+      <div class="stats">
+        <div class="stat"><span class="v">${answered}<small> / ${planned}</small></span><span class="k">queries answered${errors ? `, ${errors} failed` : ""}</span></div>
+        <div class="stat"><span class="v">${pct(correct, answered)}</span><span class="k">right so far · always "no violation" scores 50%</span></div>
+        <div class="stat"><span class="v">${left == null ? "–" : dur(left)}</span><span class="k">time left, rough (unstarted models scaled by size)</span></div>
+        <div class="stat"><span class="v">${spent == null ? "–" : "$" + spent.toFixed(2)}</span><span class="k">spent since ${hm(rented)} at $${rate}/h</span></div>
+        <div class="stat"><span class="v" style="font-size:1.25rem;padding-top:.35rem">${gpu}</span><span class="k">GPU use and memory at last sync</span></div>
+      </div>
+    </div>
+    <div class="panel section"><h3>Model rounds</h3>
+      <div class="table-scroll"><table class="grid"><thead><tr><th>Model</th><th>Round</th><th>Status</th><th>Progress</th><th class="r">Right</th><th class="r">No verdict</th><th class="r">Failed</th><th class="r">Per query</th><th>Answered between</th><th class="r">Left</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p>uni1 gives every model the same uniform input format; nat1 gives each model the input format of its own model card. Each model runs both rounds back to back. "No verdict": the answer has no readable verdict (format not followed, or cut off while still thinking); it counts as wrong. Times are in your local time zone.</p></div>
+    <div class="panel section"><h3>Right answers by input and prompt</h3>
+      <div class="table-scroll"><table class="grid"><thead><tr><th>Model</th>${conds.map((c) => `<th style="text-align:center">${COND[c]}</th>`).join("")}${prompts.map((q) => `<th style="text-align:center" title="${esc(PROMPT_NOTE[q] ?? "")}">${q}</th>`).join("")}<th style="text-align:center">All</th></tr></thead><tbody>${accRows || `<tr><td colspan="9" style="color:var(--muted)">No answers in these rounds yet.</td></tr>`}</tbody></table></div>
+      <p>Share of right answers among answered queries. Green above 50%, the score of always answering "no violation"; red below it.</p></div>
+    <div class="panel section"><h3>Each model in every setup</h3>
+      <div class="table-scroll"><table class="grid"><thead><tr><th>Model</th><th>Reported elsewhere</th><th class="r">Uniform format · uni1</th><th class="r">Native format · nat1</th><th class="r">Country-specific wording · pod1</th><th class="r">Laptop 4-bit</th></tr></thead><tbody>${cmp}</tbody></table></div>
+      <p>Right answers, with the number of answered queries in small type. Here, always answering "no violation" scores 50%. "Reported elsewhere" is the model's zero-shot result on a related traffic benchmark, as its paper reports it (hover for task and metric): those are different tasks with 4-option multiple choice (chance 25%) or open answers, so they tell how capable the model is on traffic scenes, not what it should score here. uni1 and nat1 state the rules as universal rules; pod1 used the earlier wording that named the country and its rule numbers, with the uniform format. Laptop rounds ran that earlier wording in 4-bit NF4 on the RTX 4080 SUPER.</p></div>`;
+}
+
+/* ---------- perception probe ---------- */
+const PQ = { open_frame: "Open · frame", open_seq: "Open · sequence", json_frame: "Structured · frame", json_seq: "Structured · sequence" };
+const PQ_NOTE = {
+  open_frame: "Only the keyframe and “Describe in detail what you see in this image.” No context and no hints.",
+  open_seq: "All 13 frames (or the video) and “describe what you see and what happens”, with only “bird's-eye view, north is up” as context.",
+  json_frame: "The keyframe, with north and the car drawing explained: which cars are there, where is each one, which way does it face?",
+  json_seq: "The frames or the video, with north and the car drawing explained: where does each car come from and go, which one stops, which enters the junction first, and is B on A's left or right?",
+};
+Object.assign(COND, { bev_video_x2: "Video, frames ×2", bev_video_hi: "Video, 256 tokens/frame" });
+const VIDEO_PLUS = ["bev_video_x2", "bev_video_hi"];
+// score-table columns per structured question: [check, header, chance in %]
+const PCOLS = {
+  json_frame: [["parsed", "JSON", null], ["two_cars", "2 cars", null], ["pos", "Positions", 6], ["face", "Facings", 6]],
+  json_seq: [["parsed", "JSON", null], ["from", "Arrival arms", 6], ["towards", "Directions", 6], ["stops", "Who stops", 25], ["first_in", "First in", 50], ["b_side", "B's side", 50]],
+};
+function pcheck(ch, key) {
+  if (key === "pos") return ch.A_location && ch.B_location;
+  if (key === "face") return ch.A_facing && ch.B_facing;
+  if (key === "from") return ch.A_comes_from && ch.B_comes_from;
+  if (key === "towards") return ch.A_towards && ch.B_towards;
+  if (key === "stops") return ch.A_stops && ch.B_stops;
+  return ch[key];
+}
+function heatKN(k, n, chance) {
+  if (!n) return `<td class="heat">–</td>`;
+  const x = k / n, c = chance / 100;
+  const bg = chance == null ? "transparent" : x >= c ? `color-mix(in srgb, var(--ok-bg) ${Math.round((100 * (x - c)) / (1 - c))}%, var(--surface))`
+    : `color-mix(in srgb, var(--bad-bg) ${Math.round((100 * (c - x)) / c)}%, var(--surface))`;
+  return `<td class="heat" style="background:${bg}" title="${k} of ${n} right${chance == null ? "" : ` · chance ${chance}%`}">${Math.round(100 * x)}%</td>`;
+}
+const pheat = (list, key, chance) => heatKN(list.filter((a) => pcheck(a.checks, key)).length, list.length, chance);
+const pclipOf = () => state.data.clips.find((c) => c.clip === state.pclip);
+const pround = () => state.probe.rounds[state.prun];
+const pview = (v) => (v === "orig" || v === "orig896" ? "plain" : `v_${v}`);
+const pfmt = (fmt, c) => (c === "bev_video_x2" ? fmt + "+x2" : c === "bev_video_hi" ? fmt + "+v280" : fmt);
+const pkey = (run, m, v, q, c) => `${run}|${m}|${v}|${q}|${c}`;
+function pconds(q) {  // the conditions any model of the round is asked this question on
+  const seen = [];
+  for (const m of pround().models) for (const c of m.conditions[q] ?? []) if (!seen.includes(c)) seen.push(c);
+  return seen;
+}
+const pquestions = () => pround().questions.filter((q) => !q.startsWith("open") || pround().open_variants.includes(state.pvar));
+function pcar(p, car) {
+  const list = (p?.cars ?? []).filter((c) => c && typeof c === "object");
+  return list.find((c) => String(c.label ?? "").trim().toLowerCase() === car.toLowerCase())
+    ?? list.find((c) => String(c.color ?? "").toLowerCase().includes(car === "A" ? "red" : "blue"));
+}
+function renderPSummary() {
+  const P = state.probe, R = pround(), multi = R.variants.length > 1;
+  const groups = [["json_frame", ["bev_single"], "Single frame"], ["json_seq", ["bev_seq"], "Frames"], ["json_seq", ["bev_video"], "Video"]];
+  if (R.models.some((m) => (m.conditions.json_seq ?? []).some((c) => VIDEO_PLUS.includes(c)))) groups.push(["json_seq", VIDEO_PLUS, "Video, frames ×2 or 256 tokens"]);
+  const head1 = groups.map(([q, , label]) => `<th colspan="${PCOLS[q].length}" style="text-align:center">${label}</th>`).join("");
+  const head2 = groups.map(([q]) => PCOLS[q].map(([, label, ch]) => `<th style="text-align:center"${ch == null ? "" : ` title="chance ${ch}%"`}>${label}</th>`).join("")).join("");
+  const rows = R.models.map((m) => R.variants.map((v, vi) => {
+    const cells = groups.map(([q, conds]) => {
+      const c = conds.find((x) => (m.conditions[q] ?? []).includes(x));
+      if (!c) return `<td colspan="${PCOLS[q].length}" class="heat"><small>${conds[0] === "bev_video" && m.no_video ? "no video input" : "–"}</small></td>`;
+      const list = (P.groups[pkey(state.prun, m.tag, v, q, c)] ?? []).filter((a) => a.checks);
+      return PCOLS[q].map(([key, , ch]) => pheat(list, key, ch)).join("");
+    }).join("");
+    const head = vi ? "" : `<td rowspan="${R.variants.length}"><strong>${esc(modelName(m.tag))}</strong><small>${esc(m.format)} format</small>
+      <span class="pill s-${m.status}">${m.status}</span><small class="num">${m.answered}/${m.planned}</small></td>`;
+    return `<tr${vi ? "" : ' class="group-start"'}>${head}${multi ? `<td title="${esc(P.variant_note[v] ?? "")}"><span class="mono">${v}</span></td>` : ""}${cells}</tr>`;
+  }).join("")).join("");
+  const planned = R.models.reduce((s, m) => s + m.planned, 0), answered = R.models.reduce((s, m) => s + m.answered, 0);
+  const opts = Object.keys(P.rounds).map((r) => `<option value="${r}">${r}</option>`).join("");
+  $("p-summary").innerHTML = `
+    <div class="preds-head"><h2>What the models see</h2><label class="eyebrow" for="p-round">Round</label><select id="p-round">${opts}</select>
+      <span style="color:var(--muted)">${answered} of ${planned} answers · data from ${hm(asUtc(P.exported))}</span></div>
+    <p>${esc(R.about)} Each model gets the input format of its own model card (system message, video rate, media placement), as in round nat1.</p>
+    ${multi ? `<p>Drawings: ${R.variants.map((v) => `<span class="mono">${v}</span> ${esc(P.variant_note[v] ?? "")}`).join(" · ")}.</p>` : ""}
+    <div class="table-scroll"><table class="grid ptable"><thead><tr><th rowspan="2">Model</th>${multi ? `<th rowspan="2">Drawing</th>` : ""}${head1}</tr><tr>${head2}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p>Share of the 16 clips answered right. Positions, facings, arrival arms and directions need both cars right (chance about 6%); "Who stops" needs both cars' stop or no-stop right (25%); "First in" and "B's side" are two-way choices (50%). Green above chance, red below; an answer without readable JSON counts as wrong. Hover a cell for counts.</p>`;
+  $("p-round").value = state.prun;
+}
+function renderPFrame() {
+  const c = pclipOf();
+  spriteStyle($("p-frame"), c, pview(state.pvar), state.pframe);
+  $("p-scrub").value = state.pframe;
+  $("p-tlabel").textContent = `t = ${state.pframe} s${state.pframe === c.keyframe ? " · keyframe" : ""}`;
+}
+function renderPStage() {
+  const c = pclipOf(), t = state.probe.truth[c.clip];
+  const car = (k) => { const x = t.cars[k];
+    return `<dt><span class="car" style="--c:${COLOR[c.colors[k]] ?? "var(--muted)"}">car ${k}, ${esc(c.colors[k])}</span></dt><dd>arrives on the ${x.comes_from} arm heading ${x.drives_towards}; ${x.stops ? "stops at its stop line, then drives on" : "does not stop"}; enters the junction at t = ${x.entered} s</dd>`; };
+  const key = (k) => { const x = t.cars[k].key; return `${k} ${x.where === "junction centre" ? "in the junction centre" : "on the " + x.where}, facing ${x.heading}`; };
+  $("p-truth").innerHTML = `
+    <div><div class="eyebrow">Ground truth · ${ROT[c.rotation] ?? c.rotation + "°"}</div><h2 class="mono" style="font-family:var(--font-mono);font-size:1.25rem;text-transform:none;letter-spacing:0">${c.clip}</h2></div>
+    <dl class="kv">${car("A")}${car("B")}
+      <dt>First into the junction</dt><dd>car ${t.first}</dd>
+      <dt>B relative to A</dt><dd>B approaches from A's ${t.side}</dd>
+      <dt>Keyframe, t = ${c.keyframe} s</dt><dd>${key("A")} · ${key("B")}</dd>
+      <dt>Drawing shown</dt><dd><span class="mono">${state.pvar}</span> · ${esc(state.probe.variant_note[state.pvar] ?? "")}</dd></dl>
+    <p class="run-note">Both cars drive straight across. The structured answers are scored against these facts; the frame questions show only the keyframe.</p>`;
+  renderPFrame();
+}
+function renderPRequest() {
+  const P = state.probe, R = pround(), m = R.models.find((x) => x.tag === state.pm) ?? R.models[0], c = pclipOf();
+  const qSeg = pquestions().map((q) => `<button type="button" data-q="${q}" aria-pressed="${q === state.pq}">${PQ[q]}</button>`).join("");
+  const cSeg = pconds(state.pq).map((k) => `<button type="button" data-c="${k}" aria-pressed="${k === state.pc}">${COND[k] ?? k}</button>`).join("");
+  const vSeg = R.variants.length > 1 ? `<div class="seg wrap-seg" role="group" aria-label="Drawing">${R.variants.map((v) => `<button type="button" data-v="${v}" aria-pressed="${v === state.pvar}" title="${esc(P.variant_note[v] ?? "")}">${v}</button>`).join("")}</div>` : "";
+  const opts = R.models.map((x) => `<option value="${x.tag}">${esc(modelName(x.tag))} · ${esc(x.format)} format</option>`).join("");
+  const thumb = (i) => `<span class="thumb" data-f="${i}" title="frame t = ${i} s: click to show it in the player"></span>`;
+  const asked = (m.conditions[state.pq] ?? []).includes(state.pc);
+  const cfmt = pfmt(m.format, state.pc), f = P.formats[cfmt] ?? P.formats[m.format];
+  const segs = P.requests[`${state.pq}|${state.pc}|${cfmt}|${state.pvar}`];
+  let body;
+  if (!asked) body = `<p class="empty">${esc(modelName(m.tag))} is not asked this: ${m.no_video && state.pc.startsWith("bev_video") ? "it takes no video input" : "this input applies to other models only"}.</p>`;
+  else if (!segs) body = `<p class="empty">Not part of this round.</p>`;
+  else body = `<div class="req-body">${segs.map((s) => s.text != null ? esc(s.text) : s.image != null ? thumb(s.image)
+    : `<span class="req-video">▶ video: ${s.video} frames, one per second, sent at ${s.fps} fps${s.fps > 1 ? ` (each frame ${s.fps}×)` : ""}${s.tokens ? `, ${s.tokens}-token budget per frame` : ""}</span>\n${Array.from({ length: s.video }, (_, i) => thumb(i)).join("")}`).join("")}</div>`;
+  const sys = !f.system ? `<p class="empty">No system message.</p>` : f.system.length > 160
+    ? `<details class="transcript"><summary>System message (${f.system.length} characters)</summary><pre>${esc(f.system)}</pre></details>`
+    : `<div><div class="eyebrow">System message</div><pre class="req-sys">${esc(f.system)}</pre></div>`;
+  const notes = [f.thinking ? "thinking switched on in the chat template" : null, f.media_first ? "images or video before the text, without per-frame labels" : null,
+    `answers capped at ${f.max_new_tokens} tokens`].filter(Boolean).join(" · ");
+  $("p-request").innerHTML = `
+    <div class="preds-head"><h2>Request</h2>${vSeg}<div class="seg wrap-seg" role="group" aria-label="Question">${qSeg}</div><div class="seg wrap-seg" role="group" aria-label="Input">${cSeg}</div>
+      <label class="eyebrow" for="p-model">As sent to</label><select id="p-model">${opts}</select></div>
+    <p class="run-note">${esc(PQ_NOTE[state.pq])}</p>${asked ? sys : ""}${body}
+    <p class="run-note">${esc(cfmt)} format: ${esc(notes)}. The model's chat template wraps this in its own turn markers; the images are this clip's frames in the <span class="mono">${state.pvar}</span> drawing.</p>`;
+  $("p-model").value = m.tag;
+  for (const el of $("p-request").querySelectorAll("[data-f]")) spriteStyle(el, c, pview(state.pvar), +el.dataset.f);
+}
+function pchips(a) {
+  if (!a.parsed) return `<div class="chips"><span class="chip v-bad">no readable JSON answer</span></div>`;
+  const t = state.probe.truth[a.clip], p = a.parsed, ch = a.checks, out = [];
+  const show = (v) => (v == null || v === "" ? "—" : typeof v === "boolean" ? (v ? "yes" : "no") : String(v));
+  const chip = (ok, text, want) => out.push(`<span class="chip ${ok ? "v-ok" : "v-bad"}">${esc(text)}${ok ? "" : ` · truth: ${esc(want)}`}</span>`);
+  if (a.question === "json_frame") {
+    chip(ch.two_cars, `cars: ${show(p.number_of_cars)}`, "2");
+    for (const k of ["A", "B"]) {
+      const c = pcar(p, k) ?? {}, x = t.cars[k].key;
+      chip(ch[`${k}_location`], `${k} at: ${show(c.location)}`, x.where);
+      chip(ch[`${k}_facing`], `${k} faces: ${show(c.facing)}`, x.heading);
+    }
+  } else {
+    for (const k of ["A", "B"]) {
+      const c = pcar(p, k) ?? {}, x = t.cars[k];
+      chip(ch[`${k}_comes_from`], `${k} from: ${show(c.comes_from)}`, x.comes_from);
+      chip(ch[`${k}_towards`], `${k} towards: ${show(c.drives_towards)}`, x.drives_towards);
+      chip(ch[`${k}_stops`], `${k} stops: ${show(c.stops_before_junction)}`, x.stops ? "yes" : "no");
+    }
+    chip(ch.first_in, `first in: ${show(p.first_into_junction)}`, t.first);
+    chip(ch.b_side, `B on A's: ${show(p.b_relative_to_a)}`, t.side);
+  }
+  return `<div class="chips">${out.join("")}</div>`;
+}
+function renderPAnswers() {
+  const P = state.probe, R = pround();
+  const cards = R.models.map((m) => {
+    const a = (P.groups[pkey(state.prun, m.tag, state.pvar, state.pq, state.pc)] ?? []).find((x) => x.clip === state.pclip);
+    const head = `<div class="answer-head"><strong>${esc(modelName(m.tag))}</strong><span class="mono">${esc(a?.format ?? m.format)} format</span>${a ? `<span class="num" style="color:var(--muted);font-size:.85rem">${a.out_tokens} output tokens · ${a.seconds} s</span>` : ""}</div>`;
+    if (!(m.conditions[state.pq] ?? []).includes(state.pc)) return `<div class="pcard">${head}<p class="empty">Not asked this${m.no_video && state.pc.startsWith("bev_video") ? " (no video input)" : ""}.</p></div>`;
+    if (!a) return `<div class="pcard">${head}<p class="empty">${m.status === "running" ? "Running now, not answered yet." : "Not answered yet."}</p></div>`;
+    if (a.error) return `<div class="pcard">${head}<p class="empty">Failed: ${esc(a.error)}</p></div>`;
+    return `<div class="pcard">${head}${a.question.startsWith("json") ? pchips(a) : ""}<pre>${esc(a.answer || "(empty answer)")}</pre></div>`;
+  }).join("");
+  $("p-answers").innerHTML = `<div class="preds-head"><h2>Model answers</h2><span style="color:var(--muted)">${esc(state.prun)} · <span class="mono">${state.pvar}</span> · ${esc(PQ[state.pq])} · ${esc(COND[state.pc] ?? state.pc)} · <span class="mono">${esc(state.pclip)}</span></span></div>${cards}`;
+}
+const TEST_NOTE = {
+  heading: ["Idea 1, the car picture", "Which compass direction is the red or blue car facing? The current rectangle with a windscreen stripe, an arrow, or a finer top-down car (windscreen, rear window, headlights, taillights); 60 m (base) or 40 m (zoom) view; with or without a sentence saying how the front is drawn.", 25],
+  osd: ["Idea 3, the on-screen display", "Read the time label, the letter on the red car (random letters), or the direction of the north arrow (random), at 5 to 20 pt, normal or bold. Exact answers: chance is about 0% for the time, 5% for the letter and 25% for the arrow.", null],
+  ground: ["Grounding", "Bounding boxes of the red and blue car in the model's own grounding format (Qwen3-VL: coordinates 0–1000). Right = both boxes overlap the truth with IoU ≥ 0.3; IoU is harsh for cars of 13 × 33 px, so the centre error is shown too.", null],
+  side: ["Reference frame", "Seen from one driver, is the other car on the left or the right? Split by the direction the asked-about driver drives in the image. Chance 50%.", 50],
+  relation: ["Image relation", "The same two cars without any driver's view: in the picture, is the blue car left or right of (above or below) the red car? Chance 50%. Compare with the reference-frame test: the models see where the cars are, they fail at taking a driver's perspective.", 50],
+};
+// a small Markdown renderer for the briefs: headings, paragraphs, nested lists, tables, bold, code and links
+function mdInline(s) {
+  return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+}
+function mdList(items) {
+  let html = "";
+  const stack = [];
+  for (const it of items) {
+    while (stack.length > it.depth + 1) html += `</li></${stack.pop()}>`;
+    if (stack.length === it.depth + 1) html += "</li>";
+    while (stack.length < it.depth + 1) { const t = it.ordered ? "ol" : "ul"; html += `<${t}>`; stack.push(t); }
+    html += `<li>${mdInline(it.text)}`;
+  }
+  while (stack.length) html += `</li></${stack.pop()}>`;
+  return html;
+}
+function md(text) {
+  const lines = text.split("\n"), item = /^(\s*)([-*]|\d+\.) (.*)/;
+  let html = "", i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    let m;
+    if (!l.trim()) { i++; continue; }
+    if ((m = l.match(/^(#{1,4}) (.*)/))) { const n = Math.min(m[1].length + 2, 6); html += `<h${n}>${mdInline(m[2])}</h${n}>`; i++; continue; }
+    if (l.startsWith("|")) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++].trim());
+      const cells = (r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const body = rows.filter((r) => !/^\|[\s:|-]+\|$/.test(r));
+      html += `<div class="table-scroll"><table class="grid"><thead><tr>${cells(body[0]).map((c) => `<th>${mdInline(c)}</th>`).join("")}</tr></thead><tbody>${body.slice(1).map((r) => `<tr>${cells(r).map((c) => `<td>${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      continue;
+    }
+    if (item.test(l)) {
+      const items = [];
+      while (i < lines.length && (item.test(lines[i]) || (items.length && /^\s{2,}\S/.test(lines[i])))) {
+        const lm = lines[i].match(item);
+        if (lm) items.push({ depth: Math.floor(lm[1].length / 2), ordered: /\d/.test(lm[2]), text: lm[3] });
+        else items[items.length - 1].text += " " + lines[i].trim();
+        i++;
+      }
+      html += mdList(items);
+      continue;
+    }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4} |\|)/.test(lines[i]) && !item.test(lines[i])) para.push(lines[i++].trim());
+    html += `<p>${mdInline(para.join(" "))}</p>`;
+  }
+  return html;
+}
+function renderResearch() {
+  const RS = state.probe.research ?? { tests: [], gen: [] };
+  const briefs = (RS.briefs ?? []).map((b, k) => `<details class="brief"${k === 0 ? " open" : ""}><summary><strong>${esc(b.name)}</strong></summary><div class="md">${md(b.text)}</div></details>`).join("");
+  $("p-research").hidden = !RS.tests.length && !RS.gen.length && !briefs;
+  if ($("p-research").hidden) return;
+  const median = (xs) => { const s = xs.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+  const tests = RS.tests.map((T) => [...new Set(T.rows.map((r) => r.test))].map((t) => {
+    const conds = [...new Set(T.rows.filter((r) => r.test === t).map((r) => r.condition))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const rows = conds.map((c) => {
+      const rs = T.rows.filter((r) => r.test === t && r.condition === c), k = rs.filter((r) => r.ok).length;
+      let said;
+      if (t === "ground") { const bs = rs.flatMap((r) => Object.values(r.boxes ?? {}).filter(Boolean));
+        said = bs.length ? `median IoU ${median(bs.map((b) => b.iou)).toFixed(2)} · centre off by ${Math.round(median(bs.map((b) => b.centre_px)))} px` : "no boxes"; }
+      else { const cnt = {}; for (const r of rs) cnt[r.said ?? "—"] = (cnt[r.said ?? "—"] ?? 0) + 1;
+        said = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([w, n]) => `${esc(w)} ${n}`).join(" · "); }
+      const ex = T.examples[`${t}|${c}`];
+      return `<tr><td class="mono">${esc(c)}</td><td class="r num">${rs.length}</td>${heatKN(k, rs.length, TEST_NOTE[t]?.[2] ?? null)}<td><small>${said}</small></td>
+        <td>${ex ? `<a href="${ex}" target="_blank" rel="noopener"><img class="ex" src="${ex}" alt="example image for ${esc(c)}" loading="lazy"></a>` : ""}</td></tr>`;
+    }).join("");
+    const [title, note] = TEST_NOTE[t] ?? [t, ""];
+    return `<div class="section-sub"><h3>${esc(title)} <span class="mono" style="text-transform:none">${esc(T.run)} · ${esc(modelName(T.model))}</span></h3><p>${esc(note)}</p>
+      <div class="table-scroll"><table class="grid ptable"><thead><tr><th>Condition</th><th class="r">n</th><th style="text-align:center">Right</th><th>What it answered</th><th>Example</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }).join("")).join("");
+  const bySheet = {};
+  for (const g of RS.gen) (bySheet[g.sheet] ??= []).push(g);
+  const gen = Object.values(bySheet).map((gs) => `<figure class="gen"><img src="${gs[0].sheet}" alt="${esc(gs[0].clip)}: the input frame and the generated images" loading="lazy">
+    <figcaption><strong>${esc(gs[0].group ?? "")}</strong> · <span class="mono">${esc(gs[0].clip)}</span>, left to right: input, ${gs.map((g) => esc(g.method)).join(", ")}. Yellow rings mark the true car positions. ${gs.map((g) => `${esc(g.method)}: ${Object.entries(g.cars).map(([n, c]) => `${n} ${c.kept ? "kept" : "lost"}`).join(", ")} (${g.seconds} s)`).join(" · ")}</figcaption></figure>`).join("");
+  $("p-research").innerHTML = `${briefs ? `<h2>Briefs</h2><p>Session write-ups of the research runs, newest first.</p>${briefs}` : ""}<h2>Small controlled tests</h2><p>Single frames with one-word answers, each test changing one thing about the drawing. They run as a second process on the GPU next to the probe rounds.</p>${tests}
+    ${gen ? `<div class="section-sub"><h3>Idea 2, a generator conditioned on the frame</h3><p>The frame as the condition of an image generator: Qwen-Image-2.1-Turbo editing the frame into an aerial photo (GPU, 8 steps, with and without the labels), and earlier SD-Turbo img2img at three strengths and SD 1.5 with a ControlNet on the frame's edges (CPU). Does a photo-like render keep the cars where they are, their colours and which way they face?</p>${gen}</div>` : ""}`;
+}
+function renderPerception() {
+  if (!state.probe) return;
+  const R = pround();
+  if (!R.variants.includes(state.pvar)) state.pvar = R.variants[0];
+  if (!R.models.some((m) => m.tag === state.pm)) state.pm = R.models[0].tag;
+  if (!pquestions().includes(state.pq)) state.pq = pquestions()[0];
+  if (!pconds(state.pq).includes(state.pc)) state.pc = pconds(state.pq)[0];
+  renderPSummary();
+  $("p-clip").innerHTML = state.data.clips.map((c) => `<option value="${c.clip}">${c.clip} · ${c.twin === "viol" ? "violation" : "compliant"}, B on ${c.side}</option>`).join("");
+  $("p-clip").value = state.pclip;
+  renderPStage(); renderPRequest(); renderPAnswers(); renderResearch();
+}
+function loadProbe() {
+  fetch("probe.json").then((r) => { if (!r.ok) throw new Error(`probe.json: HTTP ${r.status}`); return r.json(); }).then((p) => {
+    p.groups = {};
+    for (const a of p.answers) (p.groups[pkey(a.run, a.model, a.variant, a.question, a.condition)] ??= []).push(a);
+    state.probe = p;
+    state.prun = Object.keys(p.rounds).filter((r) => p.answers.some((a) => a.run === r)).at(-1) ?? Object.keys(p.rounds)[0];
+    state.pframe ??= pclipOf().keyframe;
+    renderPerception();
+  }).catch((err) => { $("p-summary").innerHTML = `<p class="loading">Could not load the perception probe (${esc(err.message)}). Reload the page to try again.</p>`; });
+}
+
+/* ---------- revision tab (revision.json, export_revision.py) ---------- */
+const REV_INPUTS = ["Transcript", "Bird's-eye frames", "Pole camera"];
+const REV_COLOR = { "Transcript": "var(--s1)", "Bird's-eye frames": "var(--s2)", "Pole camera": "var(--s3)" };
+const revState = { data: null, err: null, metric: "acc", observer: null };
+const fmtP = (p) => p == null ? "–" : p < 0.001 ? "&lt;0.001" : p.toFixed(3);
+const ci = (lo, hi) => lo == null ? "" : ` <small>[${lo}, ${hi}]</small>`;
+const sgn = (v) => (v > 0 ? "+" : "") + v;
+
+function loadRevision() {
+  fetch("revision.json").then((r) => { if (!r.ok) throw new Error(`revision.json: HTTP ${r.status}`); return r.json(); })
+    .then((d) => { revState.data = d; if (!$("view-revision").hidden) renderRevision(); })
+    .catch((e) => { revState.err = e.message; if (!$("view-revision").hidden) renderRevision(); });
+}
+
+function revTip(el, html, ev) {
+  const tip = el.querySelector(".rev-tip");
+  if (!html) { tip.hidden = true; return; }
+  tip.innerHTML = html; tip.hidden = false;
+  const box = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX - box.left + 14, y = ev.clientY - box.top + 14;
+  if (x + w > box.width) x = ev.clientX - box.left - w - 14;
+  if (y + h > box.height) y = ev.clientY - box.top - h - 14;
+  tip.style.left = `${Math.max(0, x)}px`; tip.style.top = `${Math.max(0, y)}px`;
+}
+
+function drawRevDots() {
+  const el = $("rev-dots"), d = revState.data;
+  if (!el || !d) return;
+  const m = revState.metric, models = [...new Set(d.main.map((r) => r.model))];
+  const coreN = models.filter((x) => d.core.includes(x)).length;
+  const W = Math.max(340, el.clientWidth || 800), left = 112, right = 18, top = 36, rowH = 30, gapH = 26;
+  const H = top + models.length * rowH + gapH + 30;
+  const x = (v) => left + (W - left - right) * v / 100;
+  const y = (i) => top + i * rowH + (i >= coreN ? gapH : 0) + rowH / 2;
+  const refs = m === "acc" ? [[100 / 3, "random verdict 33%"], [50, "always ‘no violation’ 50%"]] : [[100 / 9, "random 11%"]];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${m === "acc" ? "Verdict" : "Twin-pair"} accuracy with 95% intervals for ${models.length} models and three inputs">`;
+  for (const t of [0, 25, 50, 75, 100]) {
+    s += `<line class="gridl" x1="${x(t)}" x2="${x(t)}" y1="${top - 6}" y2="${H - 22}"/>`;
+    s += `<text x="${x(t)}" y="${H - 6}" text-anchor="middle">${t}%</text>`;
+  }
+  refs.forEach(([v, label], k) => {
+    s += `<line class="ref" x1="${x(v)}" x2="${x(v)}" y1="${top - 6}" y2="${H - 22}"/>`;
+    s += `<text x="${x(v) + 4}" y="${k ? 24 : 12}">${esc(label)}</text>`;
+  });
+  s += `<text x="4" y="${top - 2}" style="font-weight:600">Core models · tested</text>`;
+  s += `<text x="4" y="${y(coreN) - rowH / 2 - 8}" style="font-weight:600">Other models · intervals only</text>`;
+  models.forEach((name, i) => {
+    s += `<text class="lbl" x="${left - 10}" y="${y(i) + 4}" text-anchor="end">${esc(name)}</text>`;
+    REV_INPUTS.forEach((inp, k) => {
+      const idx = d.main.findIndex((r) => r.model === name && r.input === inp);
+      if (idx < 0) return;
+      const r = d.main[idx], v = m === "acc" ? r.acc : r.pair, lo = m === "acc" ? r.acc_lo : r.pair_lo, hi = m === "acc" ? r.acc_hi : r.pair_hi;
+      const yy = y(i) + (k - 1) * 8, c = REV_COLOR[inp];
+      s += `<line x1="${x(lo)}" x2="${x(hi)}" y1="${yy}" y2="${yy}" style="stroke:${c}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>`;
+      s += `<circle cx="${x(v)}" cy="${yy}" r="4.5" style="fill:${c}; stroke:var(--surface)" stroke-width="1.5"/>`;
+      s += `<circle cx="${x(v)}" cy="${yy}" r="10" fill="transparent" data-i="${idx}"/>`;
+    });
+  });
+  s += `</svg><div class="rev-tip" hidden></div>`;
+  el.innerHTML = s;
+  el.onpointermove = (ev) => {
+    const t = ev.target.closest("[data-i]");
+    if (!t) return revTip(el, null);
+    const r = d.main[+t.dataset.i];
+    revTip(el, `<b>${esc(r.model)}</b> · ${esc(r.input)}<br>Verdict ${r.acc}% [${r.acc_lo}, ${r.acc_hi}] · p &gt; 50%: ${fmtP(r.p_gt_50)}${r.p_gt_50_holm != null ? ` (Holm ${fmtP(r.p_gt_50_holm)})` : ""}<br>Twin pairs ${r.pair}% [${r.pair_lo}, ${r.pair_hi}] of ${r.pairs}<br>B right / left ${r.right}% / ${r.left}% · says none ${r.says_none}%`, ev);
+  };
+  el.onpointerleave = () => revTip(el, null);
+}
+
+function drawRevElev() {
+  const el = $("rev-elev"), d = revState.data;
+  if (!el || !d) return;
+  if (!d.elevation.length) { el.innerHTML = `<p class="loading">No elevation results.</p>`; return; }
+  const models = [...new Set(d.elevation.map((r) => r.model))], cols = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
+  const W = Math.max(340, el.clientWidth || 800), left = 46, right = 96, top = 18, bottom = 44, H = 320;
+  const x = (e) => left + (W - left - right) * (e - 15) / 75, y = (v) => top + (H - top - bottom) * (1 - v / 100);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verdict accuracy against camera elevation for ${models.length} models; 90 degrees is the bird's-eye drawing">`;
+  for (const t of [0, 25, 50, 75, 100]) {
+    s += `<line class="gridl" x1="${left}" x2="${W - right}" y1="${y(t)}" y2="${y(t)}"/><text x="${left - 8}" y="${y(t) + 4}" text-anchor="end">${t}%</text>`;
+  }
+  for (const e of [15, 30, 45, 60, 75, 90]) s += `<text x="${x(e)}" y="${H - bottom + 18}" text-anchor="middle">${e}°</text>`;
+  s += `<text x="${x(90)}" y="${H - bottom + 32}" text-anchor="middle">bird's-eye drawing</text>`;
+  s += `<line class="ref" x1="${left}" x2="${W - right}" y1="${y(50)}" y2="${y(50)}"/>`;
+  const ends = [];
+  models.forEach((name, k) => {
+    const pts = d.elevation.filter((r) => r.model === name).sort((a, b) => a.elevation - b.elevation), c = cols[k % 4];
+    const sweep = pts.filter((p) => p.elevation < 90), top90 = pts.find((p) => p.elevation === 90);
+    s += `<polyline fill="none" style="stroke:${c}" stroke-width="2" points="${sweep.map((p) => `${x(p.elevation)},${y(p.acc)}`).join(" ")}"/>`;
+    if (top90 && sweep.length) s += `<line x1="${x(75)}" y1="${y(sweep.at(-1).acc)}" x2="${x(90)}" y2="${y(top90.acc)}" style="stroke:${c}" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    for (const p of pts) {
+      const i = d.elevation.indexOf(p);
+      s += `<line x1="${x(p.elevation)}" x2="${x(p.elevation)}" y1="${y(p.acc_lo)}" y2="${y(p.acc_hi)}" style="stroke:${c}" stroke-width="1.5" opacity="0.4"/>`;
+      s += p.elevation === 90 ? `<circle cx="${x(90)}" cy="${y(p.acc)}" r="4.5" style="fill:var(--surface); stroke:${c}" stroke-width="2"/>`
+                              : `<circle cx="${x(p.elevation)}" cy="${y(p.acc)}" r="4" style="fill:${c}; stroke:var(--surface)" stroke-width="1.5"/>`;
+      s += `<circle cx="${x(p.elevation)}" cy="${y(p.acc)}" r="10" fill="transparent" data-i="${i}"/>`;
+    }
+    if (top90) ends.push({ name, c, y: y(top90.acc) });
+  });
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 14);
+  for (const e of ends) s += `<text class="lbl" x="${x(90) + 12}" y="${e.y + 4}">${esc(e.name)}</text>`;
+  s += `</svg><div class="rev-tip" hidden></div>`;
+  el.innerHTML = s;
+  el.onpointermove = (ev) => {
+    const t = ev.target.closest("[data-i]");
+    if (!t) return revTip(el, null);
+    const p = d.elevation[+t.dataset.i];
+    revTip(el, `<b>${esc(p.model)}</b> · ${p.elevation === 90 ? "bird's-eye frames (90°)" : `${p.elevation}° elevation`}<br>Verdict ${p.acc}% [${p.acc_lo}, ${p.acc_hi}] · n = ${p.n}`, ev);
+  };
+  el.onpointerleave = () => revTip(el, null);
+}
+
+function renderRevision() {
+  const box = $("rev");
+  if (revState.err) { box.innerHTML = `<p class="loading">Could not load the revision results (${esc(revState.err)}). Run export_revision.py, then reload.</p>`; return; }
+  const d = revState.data;
+  if (!d) return;
+  const img = d.main.filter((r) => r.input !== "Transcript");
+  const best = img.reduce((a, b) => (b.acc > a.acc ? b : a), img[0]);
+  const sig = d.main.filter((r) => r.p_gt_50_holm != null && r.p_gt_50_holm < 0.05);
+  const models = [...new Set(d.main.map((r) => r.model))];
+  const mainRows = models.map((name) => d.main.filter((r) => r.model === name).map((r, k) => `<tr class="${k ? "" : "first"}">
+      <td>${k ? "" : `<b>${esc(name)}</b><small>${d.core.includes(name) ? "core · tested" : "intervals only"}</small>`}</td><td>${esc(r.input)}</td>
+      <td class="r num${r.p_gt_50_holm != null && r.p_gt_50_holm < 0.05 ? " sig" : ""}">${r.acc}%${ci(r.acc_lo, r.acc_hi)}</td>
+      <td class="r num">${fmtP(r.p_gt_50)}${r.p_gt_50_holm != null ? `<small>Holm ${fmtP(r.p_gt_50_holm)}</small>` : ""}</td>
+      <td class="r num">${r.pair}%${ci(r.pair_lo, r.pair_hi)}</td>
+      <td class="r num">${r.right}% / ${r.left}%</td><td class="r num">${r.says_none}%</td><td class="r num">${r.unparsed}%</td>
+      <td class="r num">${r.seed_mean}% ± ${r.seed_sd}</td></tr>`).join("")).join("");
+  const LV = ["Transcript", "Facts", "+ Sides", "+ Yields"];
+  const ladModels = [...new Set(d.ladder.map((r) => r.model))];
+  const ladRows = ladModels.map((name) => `<tr><td><b>${esc(name)}</b>${d.core.includes(name) ? "" : "<small>intervals only</small>"}</td>${LV.map((lv) => {
+      const r = d.ladder.find((x) => x.model === name && x.level === lv);
+      return r ? `<td class="r num">${r.verdict}%${ci(r.verdict_lo, r.verdict_hi)}<small>gives way: ${r.give_way}%</small></td>` : `<td class="r">–</td>`;
+    }).join("")}</tr>`).join("");
+  const testRows = d.tests.map((t) => {
+    const vals = t.slope != null ? `slope ${sgn(t.slope)} per 10°` : `${t.a}% vs ${t.b}%`;
+    const diff = t.slope != null ? `[${sgn(t.ci_lo)}, ${sgn(t.ci_hi)}]` : t.diff == null ? "" : `${sgn(t.diff)} pts${t.ci_lo != null ? ` <small>[${sgn(t.ci_lo)}, ${sgn(t.ci_hi)}]</small>` : ""}`;
+    const s5 = (t.p_holm ?? t.p) != null && (t.p_holm ?? t.p) < 0.05;
+    return `<tr><td class="mono">${esc(t.hypothesis)}</td><td>${esc(t.test)}</td><td>${esc(t.model)}</td><td>${esc(t.input)}</td>
+      <td class="r num">${vals}</td><td class="r num">${diff}</td><td class="r num">${esc(t.counts)}</td>
+      <td class="r num">${fmtP(t.p)}</td><td class="r num${s5 ? " sig" : ""}">${fmtP(t.p_holm)}</td></tr>`;
+  }).join("");
+  const subRows = d.submitted.map((r) => `<tr><td><b>${esc(r.model)}</b></td><td class="r num">${r.acc}%${ci(r.acc_lo, r.acc_hi)}</td>
+      <td class="r num">${r.p_above_50.toFixed(3)}</td><td class="r num">${r.pair}%${ci(r.pair_lo, r.pair_hi)}</td>
+      <td class="r num">${sgn(r.gap)} pts${ci(sgn(r.gap_lo), sgn(r.gap_hi))}</td></tr>`).join("");
+  box.innerHTML = `
+    <div class="panel section">
+      <h2>Revision round · 160 held-out clips</h2>
+      <p>${d.main.length ? `80 minimal pairs over 5 generator seeds, ${models.length} models, prompt u2 (rule text), each model's native format, greedy decoding, vLLM 0.33.` : ""}
+        Hypothesis tests (Holm-corrected) cover the core models only, as pre-registered in <span class="mono">results/revision/hypotheses.md</span>; the other models have intervals only.</p>
+      <p>Best result from images: <b>${esc(best.model)}</b>, ${esc(best.input.toLowerCase())}, <b class="num">${best.acc}%</b> [${best.acc_lo}, ${best.acc_hi}].
+        Above the 50% baseline after Holm correction: ${sig.length ? sig.map((r) => `<b>${esc(r.model)}</b> (${esc(r.input.toLowerCase())}, ${r.acc}%)`).join(", ") : "none"}.</p>
+    </div>
+    <div class="panel section">
+      <div class="rev-head"><h3>${revState.metric === "acc" ? "Verdict accuracy" : "Twin-pair accuracy"} by model and input · 95% intervals</h3>
+        <div class="seg" role="group" aria-label="Metric" id="rev-metric">
+          <button type="button" data-m="acc" aria-pressed="${revState.metric === "acc"}">Verdict</button>
+          <button type="button" data-m="pair" aria-pressed="${revState.metric === "pair"}">Twin pairs</button></div></div>
+      <div class="legend">${REV_INPUTS.map((i) => `<span><i class="rev-key" style="background:${REV_COLOR[i]}"></i>${esc(i)}</span>`).join("")}<span>dashed: chance baselines</span></div>
+      <div class="rev-viz" id="rev-dots"></div>
+    </div>
+    <div class="panel section">
+      <h3>All results · 160 clips, 80 pairs</h3>
+      <div class="table-scroll"><table class="grid"><thead><tr><th>Model</th><th>Input</th><th class="r">Verdict [95% CI]</th><th class="r">p &gt; 50%</th><th class="r">Twin pairs [95% CI]</th><th class="r">B right / left</th><th class="r">Says none</th><th class="r">Unparsed</th><th class="r">Per seed</th></tr></thead>
+        <tbody>${mainRows}</tbody></table></div>
+      <p>Bold verdict: above 50% after Holm correction. Per seed: mean ± SD over the 5 seeds (32 clips each).</p>
+    </div>
+    <div class="panel section">
+      <h3>Facts ladder · text only, 160 clips</h3>
+      <div class="table-scroll"><table class="grid"><thead><tr><th>Model</th>${LV.map((l) => `<th class="r">${esc(l)}</th>`).join("")}</tr></thead><tbody>${ladRows}</tbody></table></div>
+      <p>Each step adds one fact: the tracker transcript, the events in words, which car approaches from the other's right, who must give way. Cell: verdict accuracy [95% CI], then how often the model names the car that must give way.</p>
+    </div>
+    <div class="panel section">
+      <h3>Camera elevation · 40 m from the junction centre (exploratory, H6)</h3>
+      <div class="rev-viz" id="rev-elev"></div>
+      <p>Cameras over the approach, aimed at the junction centre, only the angle below horizontal changes (15–75°). 90° is the bird's-eye frames, a different drawing (flat map, windscreen stripe, north arrow), so the dashed last segment is not elevation alone.</p>
+    </div>
+    <div class="panel section">
+      <h3>Hypothesis tests</h3>
+      <div class="table-scroll"><table class="grid"><thead><tr><th>H</th><th>Question</th><th>Why it is here</th></tr></thead><tbody>
+        <tr><td class="mono">H1</td><td>Does any model beat the 50% “always no violation” answer from images?</td><td>The paper’s main claim.</td></tr>
+        <tr><td class="mono">H2</td><td>Does stating which car approaches from the other’s right (+ Sides) raise accuracy over the plain facts?</td><td>Where the reasoning breaks: the paper’s diagnosis.</td></tr>
+        <tr><td class="mono">H3</td><td>Are models more accurate when B approaches from A’s right than from A’s left?</td><td>The first-car default.</td></tr>
+        <tr><td class="mono">H4</td><td>Is the roadside pole camera no better than the bird’s-eye frames?</td><td>Validity of the synthetic setting: roadside cameras see the junction at other angles than the bird’s-eye frames.</td></tr>
+        <tr><td class="mono">H5</td><td>Scale (twin pairs, Q3-2B → 8B → 32B → 235B) and domain fine-tuning (Cosmos-R2 vs its base Q3-8B).</td><td>Sample size: on the 16-clip screening set, Q3-235B vs Q3-32B (37% vs 41%), the twin-pair scaling trend (2, 12, 24%) and domain fine-tunes vs their bases (27% vs 33%) could not be told apart from noise.</td></tr>
+        <tr><td class="mono">H6</td><td>Exploratory: does accuracy rise with camera elevation (15–75°, then the 90° bird’s-eye frames)?</td><td>Camera elevation and angle, as for H4; added after H1–H5 were scored.</td></tr>
+      </tbody></table></div>
+      <div class="table-scroll"><table class="grid"><thead><tr><th>H</th><th>Test</th><th>Model</th><th>Input</th><th class="r">Values</th><th class="r">Difference [95% CI]</th><th class="r">Counts</th><th class="r">p</th><th class="r">p (Holm)</th></tr></thead><tbody>${testRows}</tbody></table></div>
+      <p>H2 facts vs + sides; H3 B on A's right vs left; H4 pole camera vs bird's-eye; H5 scale and domain models; H6 elevation (exploratory, no Holm). Counts: McNemar discordant pairs (b / c) or Fisher cells.</p>
+    </div>
+    <div class="panel section">
+      <h3>Submitted round · 16 clips, for comparison</h3>
+      <div class="table-scroll"><table class="grid"><thead><tr><th>Model</th><th class="r">Verdict [95% CI]</th><th class="r">P(&gt; 50%)</th><th class="r">Twin pairs [95% CI]</th><th class="r">Right − left [95% CI]</th></tr></thead><tbody>${subRows}</tbody></table></div>
+      <p>Table 2 of the submitted paper: 3 prompts and all inputs pooled; intervals from a bootstrap over the 8 minimal pairs; P(&gt; 50%) is the share of resamples above 50%.</p>
+    </div>
+    <details class="panel section"><summary>Definitions</summary>
+      <p>Verdict accuracy: the right verdict and, for a violation, the right violator; answers without a parsable verdict count as wrong. Twin pairs: both items of a minimal pair right (random choice among none / A / B: 11%). Baselines: always "no violation" scores 50%, a random verdict 33%. Intervals: Wilson 95% for proportions; bootstrap over pairs for differences.</p>
+    </details>
+    <p class="stamp num">revision.json exported ${esc(d.exported)}</p>`;
+  for (const b of box.querySelectorAll("#rev-metric button")) b.addEventListener("click", () => { revState.metric = b.dataset.m; renderRevision(); });
+  drawRevDots(); drawRevElev();
+  if (!revState.observer && window.ResizeObserver) {
+    let last = 0;
+    revState.observer = new ResizeObserver(() => { const w = box.clientWidth; if (Math.abs(w - last) > 8) { last = w; drawRevDots(); drawRevElev(); } });
+    revState.observer.observe(box);
+  }
+}
+
+/* ---------- shell ---------- */
+function showTab(tab) {
+  for (const a of document.querySelectorAll("nav.tabs a")) a.setAttribute("aria-current", a.dataset.tab === tab ? "page" : "false");
+  $("view-scenarios").hidden = tab !== "scenarios";
+  $("view-progress").hidden = tab !== "progress";
+  $("view-perception").hidden = tab !== "perception";
+  $("view-revision").hidden = tab !== "revision";
+  if (tab !== "scenarios") setPlaying(false);
+  if (tab === "revision") renderRevision();
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (h === "progress" || h === "perception" || h === "revision") return showTab(h);
+  showTab("scenarios");
+  if (state.data && state.data.clips.some((c) => c.clip === h)) selectClip(h, false);
+}
+function stamp() {
+  const d = state.data, t = asUtc(d.exported), mins = Math.round((Date.now() - t) / 60000);
+  $("stamp").textContent = `Data from ${t.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} (${mins < 1 ? "just now" : mins < 120 ? mins + " min ago" : Math.round(mins / 60) + " h ago"})`;
+}
+
+fetch("data.json").then((r) => { if (!r.ok) throw new Error(`data.json: HTTP ${r.status}`); return r.json(); }).then((data) => {
+  state.data = data;
+  index(data);
+  state.run = data.live_runs.find((r) => data.byRun[r]?.list.length) ?? (data.byRun.pod1 ? "pod1" : data.runs[0].run);
+  $("loading").hidden = true;
+  $("scen").hidden = false;
+  renderRunSelect(); renderRail(); renderProgress(); stamp();
+  setInterval(stamp, 60000);
+  const h = location.hash.slice(1);
+  selectClip(data.clips.some((c) => c.clip === h) ? h : "r000_right_viol", false);
+  route();
+  loadProbe();
+  for (const c of data.clips) for (const v of ["plain", "A", "B"]) new Image().src = `sprites/${c.clip}__${v}.png`;
+}).catch((err) => { $("loading").textContent = `Could not load the data (${err.message}). Reload the page to try again.`; $("stamp").textContent = ""; });
+
+window.addEventListener("hashchange", route);
+loadRevision();  // the Revision tab does not depend on data.json
+if (location.hash === "#revision") showTab("revision");
+$("play").addEventListener("click", () => setPlaying(!state.timer));
+$("scrub").addEventListener("input", (e) => { setPlaying(false); state.frame = +e.target.value; renderFrame(); });
+for (const b of document.querySelectorAll("#viewseg button")) b.addEventListener("click", () => {
+  state.view = b.dataset.view;
+  for (const x of document.querySelectorAll("#viewseg button")) x.setAttribute("aria-pressed", x === b);
+  renderFrame();
+});
+for (const b of document.querySelectorAll("#speedseg button")) b.addEventListener("click", () => {
+  state.speed = +b.dataset.speed;
+  for (const x of document.querySelectorAll("#speedseg button")) x.setAttribute("aria-pressed", x === b);
+  if (state.timer) setPlaying(true);
+});
+$("runsel").addEventListener("change", (e) => { state.run = e.target.value; state.cell = null; renderRail(); renderMatrix(); renderAnswer(); });
+$("p-clip").addEventListener("change", (e) => { state.pclip = e.target.value; state.pframe = pclipOf().keyframe; renderPStage(); renderPRequest(); renderPAnswers(); });
+$("p-scrub").addEventListener("input", (e) => { state.pframe = +e.target.value; renderPFrame(); });
+$("p-request").addEventListener("click", (e) => {
+  const th = e.target.closest("[data-f]");
+  if (th) { state.pframe = +th.dataset.f; renderPFrame(); $("p-frame").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+  const b = e.target.closest("button[data-q], button[data-c], button[data-v]");
+  if (!b) return;
+  if (b.dataset.v) { state.pvar = b.dataset.v; if (!pquestions().includes(state.pq)) state.pq = pquestions()[0]; }
+  if (b.dataset.q) state.pq = b.dataset.q;
+  if (b.dataset.c) state.pc = b.dataset.c;
+  if (!pconds(state.pq).includes(state.pc)) state.pc = pconds(state.pq)[0];
+  if (state.pc === "bev_single") state.pframe = pclipOf().keyframe;
+  renderPStage(); renderPRequest(); renderPAnswers();
+});
+$("p-request").addEventListener("change", (e) => { if (e.target.id === "p-model") { state.pm = e.target.value; renderPRequest(); } });
+$("p-summary").addEventListener("change", (e) => { if (e.target.id === "p-round") { state.prun = e.target.value; renderPerception(); } });
+</script>

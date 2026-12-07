@@ -1,0 +1,225 @@
+{
+ "frames": 13,
+ "clips": [
+  {
+   "id": "r000_left_comp",
+   "rotation": 0,
+   "side": "left",
+   "twin": "comp",
+   "yields": "B",
+   "violator": null
+  },
+  {
+   "id": "r000_left_viol",
+   "rotation": 0,
+   "side": "left",
+   "twin": "viol",
+   "yields": "B",
+   "violator": "B"
+  },
+  {
+   "id": "r000_right_comp",
+   "rotation": 0,
+   "side": "right",
+   "twin": "comp",
+   "yields": "A",
+   "violator": null
+  },
+  {
+   "id": "r000_right_viol",
+   "rotation": 0,
+   "side": "right",
+   "twin": "viol",
+   "yields": "A",
+   "violator": "A"
+  },
+  {
+   "id": "r090_left_comp",
+   "rotation": 90,
+   "side": "left",
+   "twin": "comp",
+   "yields": "B",
+   "violator": null
+  },
+  {
+   "id": "r090_left_viol",
+   "rotation": 90,
+   "side": "left",
+   "twin": "viol",
+   "yields": "B",
+   "violator": "B"
+  },
+  {
+   "id": "r090_right_comp",
+   "rotation": 90,
+   "side": "right",
+   "twin": "comp",
+   "yields": "A",
+   "violator": null
+  },
+  {
+   "id": "r090_right_viol",
+   "rotation": 90,
+   "side": "right",
+   "twin": "viol",
+   "yields": "A",
+   "violator": "A"
+  },
+  {
+   "id": "r180_left_comp",
+   "rotation": 180,
+   "side": "left",
+   "twin": "comp",
+   "yields": "B",
+   "violator": null
+  },
+  {
+   "id": "r180_left_viol",
+   "rotation": 180,
+   "side": "left",
+   "twin": "viol",
+   "yields": "B",
+   "violator": "B"
+  },
+  {
+   "id": "r180_right_comp",
+   "rotation": 180,
+   "side": "right",
+   "twin": "comp",
+   "yields": "A",
+   "violator": null
+  },
+  {
+   "id": "r180_right_viol",
+   "rotation": 180,
+   "side": "right",
+   "twin": "viol",
+   "yields": "A",
+   "violator": "A"
+  },
+  {
+   "id": "r270_left_comp",
+   "rotation": 270,
+   "side": "left",
+   "twin": "comp",
+   "yields": "B",
+   "violator": null
+  },
+  {
+   "id": "r270_left_viol",
+   "rotation": 270,
+   "side": "left",
+   "twin": "viol",
+   "yields": "B",
+   "violator": "B"
+  },
+  {
+   "id": "r270_right_comp",
+   "rotation": 270,
+   "side": "right",
+   "twin": "comp",
+   "yields": "A",
+   "violator": null
+  },
+  {
+   "id": "r270_right_viol",
+   "rotation": 270,
+   "side": "right",
+   "twin": "viol",
+   "yields": "A",
+   "violator": "A"
+  }
+ ],
+ "cameras": [
+  {
+   "id": "approach8",
+   "label": "over one approach, 8 m high, 42 m from the centre",
+   "pos": [
+    0.0,
+    -42.0,
+    8.0
+   ],
+   "target": [
+    0.0,
+    -14.0,
+    0.0
+   ],
+   "hfov": 90.0
+  },
+  {
+   "id": "a8_t10",
+   "label": "approach8 tilted up: axis 10 deg below horizontal",
+   "pos": [
+    0.0,
+    -42.0,
+    8.0
+   ],
+   "target": [
+    0.0,
+    3.4,
+    0.0
+   ],
+   "hfov": 90.0
+  },
+  {
+   "id": "a8_t22",
+   "label": "approach8 tilted down: axis 22 deg below horizontal",
+   "pos": [
+    0.0,
+    -42.0,
+    8.0
+   ],
+   "target": [
+    0.0,
+    -22.2,
+    0.0
+   ],
+   "hfov": 90.0
+  },
+  {
+   "id": "a8_d32",
+   "label": "mast 32 m from the centre: junction seen 14 deg below horizontal",
+   "pos": [
+    0.0,
+    -32.0,
+    8.0
+   ],
+   "target": [
+    0.0,
+    -10.0,
+    0.0
+   ],
+   "hfov": 100.0
+  },
+  {
+   "id": "a8_d25",
+   "label": "mast 25 m from the centre: junction seen 18 deg below horizontal",
+   "pos": [
+    0.0,
+    -25.0,
+    8.0
+   ],
+   "target": [
+    0.0,
+    -7.8,
+    0.0
+   ],
+   "hfov": 110.0
+  },
+  {
+   "id": "a8_side",
+   "label": "roadside mast 14 m left of the road axis, looking diagonally (21 deg)",
+   "pos": [
+    -14.0,
+    -40.0,
+    8.0
+   ],
+   "target": [
+    0.0,
+    -4.0,
+    0.0
+   ],
+   "hfov": 90.0
+  }
+ ]
+}

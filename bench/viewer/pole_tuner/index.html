@@ -1,0 +1,434 @@
+<title>Pole-Camera Tuner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: an instrument bench. Settings on the left (sliders, presets, coverage, the command to copy, a side view of
+   the mast), the live camera frame on the right with the clip, the time and the bird's-eye reference under it. */
+:root {
+  --bg: #eef0ec; --surface: #fbfcfa; --fg: #1c2226; --muted: #5a656b; --line: #d3d8d2;
+  --accent: #a86a12; --accent-ink: #ffffff; --ok: #2f7d4f; --warn: #b4590f; --road: #8d9396; --grass: #cfdcc0;
+  --car-a: #d62728; --car-b: #1f77b4;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #13181b; --surface: #1b2226; --fg: #e3e8ea; --muted: #97a3a9; --line: #2c363b;
+  --accent: #e2a54c; --accent-ink: #1a1408; --ok: #5fbf86; --warn: #f0a056; --road: #4d5559; --grass: #26332a;
+  --car-a: #ef5a5b; --car-b: #4f9ad6; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #13181b; --surface: #1b2226; --fg: #e3e8ea; --muted: #97a3a9; --line: #2c363b;
+  --accent: #e2a54c; --accent-ink: #1a1408; --ok: #5fbf86; --warn: #f0a056; --road: #4d5559; --grass: #26332a;
+  --car-a: #ef5a5b; --car-b: #4f9ad6; color-scheme: dark }
+
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); }
+.wrap { max-width: 1440px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px; }
+h1 { font: 600 30px/1.1 var(--display); letter-spacing: .01em; margin: 0; text-wrap: balance; }
+h2 { font: 600 15px/1.2 var(--display); margin: 0; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+.bench { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .bench { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 14px; min-width: 0; }
+.slider { display: grid; gap: 4px; }
+.slider .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.slider label { font-weight: 500; }
+.slider output { font: 500 15px var(--mono); font-variant-numeric: tabular-nums; }
+.slider input { width: 100%; accent-color: var(--accent); }
+.slider .hint { font-size: 12px; color: var(--muted); }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+button, select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button.chip { font: 12px var(--mono); padding: 3px 8px; border-radius: 99px; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; min-width: 74px; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cov { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cov div { display: grid; gap: 2px; }
+.cov b { font: 600 20px var(--mono); font-variant-numeric: tabular-nums; }
+.cov span { font-size: 12px; color: var(--muted); }
+.cov .ok { color: var(--ok); } .cov .warn { color: var(--warn); }
+.cmd { display: grid; gap: 6px; }
+.cmd code { font: 13px var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; overflow-x: auto; white-space: nowrap; user-select: all; }
+.cmd .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#side { width: 100%; height: auto; display: block; }
+.stage { display: grid; gap: 10px; min-width: 0; }
+canvas#cam { width: 100%; max-width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; border: 1px solid var(--line); display: block; background: #c8d3dc; }
+.time { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.time .slide { display: flex; gap: 10px; align-items: center; flex: 1 1 260px; min-width: 0; }
+.time input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.time output { font: 500 15px var(--mono); min-width: 64px; }
+.under { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 560px) { .under { grid-template-columns: 1fr; } }
+.bev { aspect-ratio: 1 / 1; max-width: 100%; border-radius: 6px; border: 1px solid var(--line); background-repeat: no-repeat; background-size: 1300% 100%; background-color: var(--surface); }
+.facts { display: grid; gap: 6px; font-size: 14px; }
+.car-a { color: var(--car-a); font-weight: 600; } .car-b { color: var(--car-b); font-weight: 600; }
+.note { font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:8px">
+    <h1>Pole-Camera Tuner</h1>
+    <p class="muted">A camera on a mast over the south approach, looking along the road towards the junction. Set its height, how far back it stands and how steeply it looks down; the frame is drawn with the same projection as the benchmark renderer, so the command below reproduces it for the test clips.</p>
+  </header>
+
+  <div class="bench">
+    <aside class="panel" aria-label="Camera settings">
+      <h2>Camera</h2>
+      <div class="slider">
+        <div class="row"><label for="h">Height</label><output id="h_out" for="h"></output></div>
+        <input id="h" type="range" min="2" max="25" step="0.5">
+        <span class="hint">Traffic-light pole ≈ 6 m, lighting column ≈ 8–12 m</span>
+      </div>
+      <div class="slider">
+        <div class="row"><label for="back">Distance back</label><output id="back_out" for="back"></output></div>
+        <input id="back" type="range" min="10" max="90" step="1">
+        <span class="hint">From the junction centre along the approach; stop line at 14.1 m, cars start 32 m out</span>
+      </div>
+      <div class="slider">
+        <div class="row"><label for="tilt">Tilt</label><output id="tilt_out" for="tilt"></output></div>
+        <input id="tilt" type="range" min="0" max="75" step="0.5">
+        <span class="hint">Optical axis below horizontal</span>
+      </div>
+      <div class="slider">
+        <div class="row"><label for="hfov">Lens (horizontal field of view)</label><output id="hfov_out" for="hfov"></output></div>
+        <input id="hfov" type="range" min="40" max="120" step="1">
+      </div>
+      <div class="presets" id="presets" aria-label="Presets"></div>
+
+      <h2>Coverage, 16 clips</h2>
+      <div class="cov" aria-live="polite">
+        <div><b id="c_pos">–</b><span>car positions in view</span></div>
+        <div><b id="c_clips">–</b><span>clips with both cars in every frame</span></div>
+        <div><b id="c_px">–</b><span>median car length, px</span></div>
+      </div>
+
+      <h2>Side view along the approach</h2>
+      <svg id="side" viewBox="0 0 320 150" role="img" aria-label="Side view of the mast, the optical axis and the vertical field of view"></svg>
+
+      <div class="cmd">
+        <h2>Render these settings</h2>
+        <code id="cmd"></code>
+        <div class="row"><span class="note" id="copied" aria-live="polite">Send me this line, or just the four numbers.</span><button id="copy" type="button">Copy</button></div>
+      </div>
+    </aside>
+
+    <section class="stage" aria-label="Camera frame">
+      <canvas id="cam" width="896" height="504" role="img" aria-label="Rendered pole-camera frame"></canvas>
+      <div class="time">
+        <label for="clip" class="muted" style="font-size:13px">Clip <select id="clip"></select></label>
+        <div class="slide">
+          <button id="play" class="primary" type="button">Play</button>
+          <input id="t" type="range" min="0" max="12" step="1" value="5" aria-label="Time in seconds">
+          <output id="tout" for="t"></output>
+        </div>
+      </div>
+      <div class="under">
+        <div class="bev" id="bev" role="img" aria-label="Bird's-eye reference frame"></div>
+        <div class="facts">
+          <div id="facts"></div>
+          <p class="note">Left: the bird’s-eye frame at the same time, north up; the camera stands south of the junction, below the frame. Frames here are drawn in the browser at 896 × 504 px, the size the models receive. Arrow keys step through time.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(async function () {
+  // ---- constants shared with render_pole.py / render_ego.py
+  const W = 896, H = 504, VIEW = 30, CAR_LEN = 4.5, CAR_WID = 1.8;
+  const COL = { A: [200, 32, 38], B: [30, 95, 190] };
+  const SKY_LOW = [200, 214, 228], SKY_HIGH = [110, 150, 205], HAZE_FROM = 70, HAZE_OVER = 250;
+  const PRESETS = [
+    { name: "approach8", h: 8, back: 42, tilt: 15.9, hfov: 90 },
+    { name: "a8_t10", h: 8, back: 42, tilt: 10, hfov: 90 },
+    { name: "a8_t22", h: 8, back: 42, tilt: 22, hfov: 90 },
+    { name: "a8_d32", h: 8, back: 32, tilt: 20, hfov: 100 },
+    { name: "a8_d25", h: 8, back: 25, tilt: 24.9, hfov: 110 },
+  ];
+
+  const data = await (await fetch("tracks.json")).json();
+  const tex = await new Promise((ok, fail) => {
+    const im = new Image();
+    im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+      const x = c.getContext("2d"); x.drawImage(im, 0, 0); ok({ w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }); };
+    im.onerror = fail; im.src = "ground.png";
+  });
+
+  // ---- vector helpers
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = a => Math.hypot(a[0], a[1], a[2]);
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const rad = d => d * Math.PI / 180;
+
+  // ---- camera: render_pole.approach_cam (yaw 90 = looking north) and render_pole.camera
+  function camera(s) {
+    const t = rad(s.tilt), y = rad(90);
+    const pos = [0, -s.back, s.h];
+    let fwd = [Math.cos(t) * Math.cos(y), Math.cos(t) * Math.sin(y), -Math.sin(t)];
+    fwd = mul(fwd, 1 / len(fwd));
+    let right = cross(fwd, [0, 0, 1]); right = mul(right, 1 / len(right));
+    const up = cross(right, fwd);
+    const f = (W / 2) / Math.tan(rad(s.hfov) / 2);
+    return { pos, fwd, right, up, f };
+  }
+  function project(p, c) {
+    const rel = sub(p, c.pos), z = dot(rel, c.fwd);
+    return z < 0.5 ? null : [W / 2 + c.f * dot(rel, c.right) / z, H / 2 - c.f * dot(rel, c.up) / z];
+  }
+
+  // ---- ground and sky: render_ego.ground
+  function ground(c) {
+    const img = new ImageData(W, H), out = img.data, T = tex.d, tw = tex.w, th = tex.h;
+    const { pos, fwd, right, up, f } = c;
+    for (let v = 0; v < H; v++) {
+      const vv = (v + 0.5 - H / 2) / f, k = clamp((H / 2 - (v + 0.5)) / (H / 2), 0, 1);
+      const s0 = SKY_LOW[0] * (1 - k) + SKY_HIGH[0] * k, s1 = SKY_LOW[1] * (1 - k) + SKY_HIGH[1] * k, s2 = SKY_LOW[2] * (1 - k) + SKY_HIGH[2] * k;
+      for (let u = 0; u < W; u++) {
+        const uu = (u + 0.5 - W / 2) / f, i = (v * W + u) * 4;
+        const rx = fwd[0] + uu * right[0] - vv * up[0], ry = fwd[1] + uu * right[1] - vv * up[1], rz = fwd[2] + uu * right[2] - vv * up[2];
+        if (rz < -1e-4) {
+          const tt = -pos[2] / rz, gx = pos[0] + tt * rx, gy = pos[1] + tt * ry;
+          const dist = Math.hypot(gx - pos[0], gy - pos[1]);
+          const px = (clamp(gx, -VIEW + 0.5, VIEW - 0.5) + VIEW) / (2 * VIEW) * tw - 0.5;
+          const py = (VIEW - clamp(gy, -VIEW + 0.5, VIEW - 0.5)) / (2 * VIEW) * th - 0.5;
+          const x0 = clamp(Math.floor(px), 0, tw - 2), y0 = clamp(Math.floor(py), 0, th - 2), ax = px - x0, ay = py - y0;
+          const a = (y0 * tw + x0) * 4, b = a + 4, cc = a + tw * 4, d = cc + 4;
+          const haze = clamp((dist - HAZE_FROM) / HAZE_OVER, 0, 0.75);
+          for (let ch = 0; ch < 3; ch++) {
+            const col = T[a + ch] * (1 - ax) * (1 - ay) + T[b + ch] * ax * (1 - ay) + T[cc + ch] * (1 - ax) * ay + T[d + ch] * ax * ay;
+            out[i + ch] = Math.floor(col * (1 - haze) + SKY_LOW[ch] * haze);
+          }
+        } else { out[i] = s0; out[i + 1] = s1; out[i + 2] = s2; }
+        out[i + 3] = 255;
+      }
+    }
+    return img;
+  }
+
+  // ---- cars: render_ego.car_faces and draw_car
+  function carFaces(st) {
+    const yw = rad(st.yaw), c = Math.cos(yw), s = Math.sin(yw);
+    function box(x0, x1, w, z0, z1) {
+      const P = (i, j, k) => { const lx = i ? x1 : x0, ly = j ? w / 2 : -w / 2, z = k ? z1 : z0;
+        return [st.x + lx * c - ly * s, st.y + lx * s + ly * c, z]; };
+      return { front: [P(1,0,0), P(1,1,0), P(1,1,1), P(1,0,1)], back: [P(0,0,0), P(0,1,0), P(0,1,1), P(0,0,1)],
+               left: [P(0,1,0), P(1,1,0), P(1,1,1), P(0,1,1)], right: [P(0,0,0), P(1,0,0), P(1,0,1), P(0,0,1)],
+               top: [P(0,0,1), P(1,0,1), P(1,1,1), P(0,1,1)] };
+    }
+    const L = CAR_LEN / 2;
+    return [box(-L, L, CAR_WID, 0.3, 0.95), box(-L + 0.6, L - 1.7, CAR_WID - 0.2, 0.95, 1.45)];
+  }
+  const TONE = { top: 1.15, front: 0.85, back: 0.8, left: 0.7, right: 0.7 };
+  const rgb = a => `rgb(${a[0]},${a[1]},${a[2]})`;
+  function drawCar(ctx, st, colour, c) {
+    const [body, cabin] = carFaces(st), faces = [];
+    for (const [part, isCabin] of [[body, false], [cabin, true]]) {
+      for (const name of ["front", "back", "left", "right", "top"]) {
+        const pts = part[name];
+        const centre = mul(pts.reduce(add), 1 / 4);
+        const normal = cross(sub(pts[1], pts[0]), sub(pts[3], pts[0])), view = sub(c.pos, centre);
+        const facing = dot(normal, view) * (name === "back" || name === "left" ? -1 : 1);
+        if (facing <= 0.15 * len(normal) * len(view)) continue;
+        const glass = isCabin && name !== "top";
+        const col = glass ? [40, 55, 70] : colour.map(ch => Math.floor(Math.min(255, ch * TONE[name])));
+        const dist = len(sub(centre, c.pos));
+        faces.push([dist, pts, col]);
+        if (!isCabin && (name === "front" || name === "back")) {
+          const lamp = name === "front" ? [250, 245, 210] : [150, 10, 10];
+          const q = (u, w) => add(add(pts[0], mul(sub(pts[1], pts[0]), u)), mul(sub(pts[3], pts[0]), w));
+          for (const [a0, a1] of [[0.08, 0.3], [0.7, 0.92]]) faces.push([dist - 0.01, [q(a0, .45), q(a1, .45), q(a1, .8), q(a0, .8)], lamp]);
+        }
+      }
+    }
+    const yw = rad(st.yaw);
+    const sideY = ly => [st.x - ly * Math.sin(yw), st.y + ly * Math.cos(yw), 0.3];
+    const near = len(sub(sideY(-CAR_WID / 2), c.pos)) <= len(sub(sideY(CAR_WID / 2), c.pos)) ? -CAR_WID / 2 : CAR_WID / 2;
+    ctx.fillStyle = "rgb(25,25,25)";
+    for (const lx of [-CAR_LEN / 2 + 0.8, CAR_LEN / 2 - 0.8]) {
+      const centre = [st.x + lx * Math.cos(yw) - near * Math.sin(yw), st.y + lx * Math.sin(yw) + near * Math.cos(yw), 0.32];
+      const p = project(centre, c), top = project(add(centre, [0, 0, 0.32]), c);
+      if (p && top) { const r = Math.abs(p[1] - top[1]); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 2 * Math.PI); ctx.fill(); }
+    }
+    let box = null;
+    faces.sort((a, b) => b[0] - a[0]);  // far faces first (stable, as Python's sorted)
+    for (const [, pts, col] of faces) {
+      const pr = pts.map(p => project(p, c));
+      if (pr.some(p => !p)) continue;
+      ctx.beginPath(); pr.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+      ctx.fillStyle = rgb(col); ctx.fill(); ctx.strokeStyle = "rgb(20,20,20)"; ctx.lineWidth = 1; ctx.stroke();
+      const xs = pr.map(p => p[0]), ys = pr.map(p => p[1]);
+      box = box ? [Math.min(box[0], ...xs), Math.min(box[1], ...ys), Math.max(box[2], ...xs), Math.max(box[3], ...ys)]
+                : [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    }
+    return box;
+  }
+  const visible = s => Math.abs(s.x) <= VIEW + CAR_LEN / 2 && Math.abs(s.y) <= VIEW + CAR_LEN / 2;
+  const stateAt = (clip, n, idx) => { const r = data.tracks[clip][n][idx]; return { x: r[0], y: r[1], yaw: r[2], v: r[3] }; };
+
+  // ---- state
+  const ids = ["h", "back", "tilt", "hfov"], units = { h: " m", back: " m", tilt: "°", hfov: "°" };
+  let S = { ...PRESETS[0] };
+  try { const saved = JSON.parse(localStorage.getItem("pole_tuner") || "null"); if (saved && ids.every(k => typeof saved[k] === "number")) S = saved; } catch (e) {}
+  let clip = data.clips[0].id, t = 5, timer = null, groundCache = { key: "", img: null };
+  const cv = document.getElementById("cam"), ctx = cv.getContext("2d");
+
+  function frame() {
+    const c = camera(S), key = ids.map(k => S[k]).join("|");
+    if (groundCache.key !== key) groundCache = { key, img: ground(c) };
+    ctx.putImageData(groundCache.img, 0, 0);
+    const idx = Math.round(t / data.dt);
+    const shown = Object.keys(data.tracks[clip]).map(n => [n, stateAt(clip, n, idx)]).filter(([, s]) => visible(s));
+    shown.sort((a, b) => Math.hypot(b[1].x - c.pos[0], b[1].y - c.pos[1]) - Math.hypot(a[1].x - c.pos[0], a[1].y - c.pos[1]));
+    const boxes = {};
+    for (const [n, s] of shown) {
+      const b = drawCar(ctx, s, COL[n], c);
+      if (b && b[2] > 0 && b[0] < W && b[3] > 0 && b[1] < H) boxes[n] = b;
+    }
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "bold 18px 'DejaVu Sans', Verdana, Arial, sans-serif"; ctx.textAlign = "center";
+    for (const [n, b] of Object.entries(boxes)) {
+      const x = (b[0] + b[2]) / 2, y = Math.max(b[1] - 8, 24), m = ctx.measureText(n), asc = m.actualBoundingBoxAscent;
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 1;
+      ctx.fillRect(x - m.width / 2 - 5, y - asc - 3, m.width + 10, asc + 6); ctx.strokeRect(x - m.width / 2 - 5, y - asc - 3, m.width + 10, asc + 6);
+      ctx.fillStyle = "#000"; ctx.fillText(n, x, y);
+    }
+    ctx.font = "18px 'DejaVu Sans', Verdana, Arial, sans-serif"; ctx.textAlign = "left";
+    const label = `t = ${t.toFixed(1)} s`, m = ctx.measureText(label), asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+    ctx.fillStyle = "#fff"; ctx.fillRect(5, 6, m.width + 10, asc + desc + 8); ctx.strokeStyle = "#000"; ctx.strokeRect(5, 6, m.width + 10, asc + desc + 8);
+    ctx.fillStyle = "#000"; ctx.fillText(label, 10, 10 + asc);
+    cv.setAttribute("aria-label", `Pole-camera frame, ${clipName(current())}, t = ${t} s`);
+  }
+
+  // ---- coverage: render_pole.check for one camera
+  function coverage() {
+    const c = camera(S); let inside = 0, total = 0, full = 0; const lengths = [];
+    for (const cl of data.clips) {
+      let ok = true;
+      for (const n of Object.keys(data.tracks[cl.id])) {
+        data.tracks[cl.id][n].forEach((r, idx) => {
+          const s = { x: r[0], y: r[1], yaw: r[2] };
+          if (!visible(s)) return;
+          const yw = rad(s.yaw), dx = CAR_LEN / 2 * Math.cos(yw), dy = CAR_LEN / 2 * Math.sin(yw);
+          const p = project([s.x, s.y, 0.7], c), fr = project([s.x + dx, s.y + dy, 0.7], c), bk = project([s.x - dx, s.y - dy, 0.7], c);
+          total++;
+          const hit = p && p[0] >= 0 && p[0] < W && p[1] >= 0 && p[1] < H;
+          if (hit) inside++;
+          if (idx % 10 === 0 && idx <= 120 && !hit) ok = false;
+          if (hit && fr && bk) lengths.push(Math.hypot(fr[0] - bk[0], fr[1] - bk[1]));
+        });
+      }
+      if (ok) full++;
+    }
+    lengths.sort((a, b) => a - b);
+    const pct = 100 * inside / Math.max(1, total);
+    const P = document.getElementById("c_pos"), C = document.getElementById("c_clips");
+    P.textContent = `${pct.toFixed(1)}%`; P.className = pct >= 99.95 ? "ok" : "warn";
+    C.textContent = `${full}/${data.clips.length}`; C.className = full === data.clips.length ? "ok" : "warn";
+    document.getElementById("c_px").textContent = lengths.length ? Math.round(lengths[lengths.length >> 1]) : "–";
+  }
+
+  // ---- side view (a cut along the approach axis)
+  function side() {
+    const svg = document.getElementById("side"), Wv = 320, Hv = 150, pad = 10;
+    const xmin = -S.back - 4, xmax = 40, zmax = Math.max(S.h * 1.35, 10);
+    const X = x => pad + (x - xmin) / (xmax - xmin) * (Wv - 2 * pad), Z = z => Hv - 22 - z / zmax * (Hv - 40);
+    const vfov = 2 * Math.atan(Math.tan(rad(S.hfov) / 2) * H / W) * 180 / Math.PI;
+    const ray = deg => {  // from the lens down at `deg` below horizontal: to the ground, or to the right edge
+      if (deg <= 0.2) { const z = S.h - Math.tan(rad(deg)) * (xmax + S.back); return [X(xmax), Z(Math.max(z, 0))]; }
+      const x = -S.back + S.h / Math.tan(rad(deg));
+      return x > xmax ? [X(xmax), Z(S.h - Math.tan(rad(deg)) * (xmax + S.back))] : [X(x), Z(0)];
+    };
+    const css = v => `var(${v})`;
+    let s = `<rect x="${X(-30)}" y="${Z(0)}" width="${X(30) - X(-30)}" height="5" fill="${css("--road")}"/>`;
+    s += `<rect x="${X(-10)}" y="${Z(0)}" width="${X(10) - X(-10)}" height="5" fill="${css("--fg")}" opacity=".55"/>`;
+    s += `<line x1="${pad}" y1="${Z(0)}" x2="${Wv - pad}" y2="${Z(0)}" stroke="${css("--muted")}"/>`;
+    for (const x of [-14.1, 14.1]) s += `<line x1="${X(x)}" y1="${Z(0) - 4}" x2="${X(x)}" y2="${Z(0) + 5}" stroke="${css("--fg")}" stroke-width="1.5"/>`;
+    const [ax, az] = ray(S.tilt), [tx, tz] = ray(S.tilt - vfov / 2), [bx, bz] = ray(S.tilt + vfov / 2);
+    s += `<path d="M${X(-S.back)},${Z(S.h)} L${tx},${tz} L${bx},${bz} Z" fill="${css("--accent")}" opacity=".14"/>`;
+    s += `<line x1="${X(-S.back)}" y1="${Z(S.h)}" x2="${ax}" y2="${az}" stroke="${css("--accent")}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    s += `<line x1="${X(-S.back)}" y1="${Z(0)}" x2="${X(-S.back)}" y2="${Z(S.h)}" stroke="${css("--fg")}" stroke-width="2.5"/>`;
+    s += `<circle cx="${X(-S.back)}" cy="${Z(S.h)}" r="3.5" fill="${css("--accent")}"/>`;
+    const tl = (x, y, txt, anchor = "middle") => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="IBM Plex Mono, monospace" font-size="10" fill="${css("--muted")}">${txt}</text>`;
+    s += tl(X(0), Hv - 4, "junction") + tl(X(-14.1), Hv - 4, "stop line", "middle") + tl(X(-S.back) + 6, Z(S.h) - 6, `${S.h} m`, "start");
+    const hit = S.tilt > 0.2 ? -S.back + S.h / Math.tan(rad(S.tilt)) : null;
+    s += tl(Wv - pad, 14, hit === null ? "axis: horizontal" : `axis meets the road ${Math.abs(hit).toFixed(0)} m ${hit < 0 ? "before" : "past"} the centre`, "end");
+    s += tl(Wv - pad, 27, `vertical fov ${vfov.toFixed(0)}°`, "end");
+    svg.innerHTML = s;
+  }
+
+  function command() {
+    const v = k => +S[k].toFixed(1);
+    document.getElementById("cmd").textContent = `--approach a8_tuned ${v("h")} ${v("back")} ${v("tilt")} ${v("hfov")}`;
+  }
+
+  // ---- controls
+  for (const k of ids) {
+    const el = document.getElementById(k);
+    el.value = S[k];
+    el.addEventListener("input", () => { S[k] = +el.value; schedule(); });
+  }
+  const pres = document.getElementById("presets");
+  for (const p of PRESETS) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = p.name;
+    b.addEventListener("click", () => { S = { h: p.h, back: p.back, tilt: p.tilt, hfov: p.hfov }; ids.forEach(k => document.getElementById(k).value = S[k]); schedule(); });
+    pres.append(b);
+  }
+  let pending = false;
+  function schedule() {
+    if (pending) return; pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      ids.forEach(k => document.getElementById(k + "_out").textContent = `${(+S[k]).toFixed(k === "tilt" ? 1 : 0)}${units[k]}`);
+      try { localStorage.setItem("pole_tuner", JSON.stringify(S)); } catch (e) {}
+      frame(); side(); command(); coverage();
+    });
+  }
+
+  const clipName = c => `${c.rotation}° · B on A’s ${c.side} · ${c.twin === "viol" ? "violation" : "compliant"}`;
+  const current = () => data.clips.find(c => c.id === clip);
+  const sel = document.getElementById("clip");
+  for (const c of data.clips) { const o = document.createElement("option"); o.value = c.id; o.textContent = clipName(c); sel.append(o); }
+  sel.addEventListener("change", () => { clip = sel.value; setClip(); });
+  function setClip() {
+    const c = current();
+    document.getElementById("bev").style.backgroundImage = `url("strips/${c.id}__bev.jpg")`;
+    const other = c.yields === "A" ? "B" : "A", car = l => `<span class="car-${l.toLowerCase()}">${l}</span>`;
+    document.getElementById("facts").innerHTML = `<div>${c.side === "right" ? "B approaches from A’s right" : "B approaches from A’s left"}, so ${car(c.yields)} must give way.</div>
+      <div class="muted">${c.twin === "viol" ? `Violation: ${car(c.yields)} drives through, ${car(other)} has to stop.` : `Compliant: ${car(c.yields)} stops and lets ${car(other)} pass.`}</div>`;
+    setT(t);
+  }
+  const ts = document.getElementById("t"), tout = document.getElementById("tout"), play = document.getElementById("play");
+  function setT(v) {
+    t = (v + 13) % 13; ts.value = t; tout.textContent = `t = ${t} s`;
+    document.getElementById("bev").style.backgroundPosition = `${t / 12 * 100}% 0`;
+    frame();
+  }
+  ts.addEventListener("input", () => setT(+ts.value));
+  play.addEventListener("click", () => {
+    if (timer) { clearInterval(timer); timer = null; play.textContent = "Play"; return; }
+    play.textContent = "Pause"; timer = setInterval(() => setT(t + 1), 700);
+  });
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "SELECT"].includes(e.target.tagName) && e.target.type !== "range") return;
+    if (e.target.type === "range" && e.target.id !== "t") return;
+    if (e.key === "ArrowRight") { setT(t + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { setT(t - 1); e.preventDefault(); }
+  });
+  document.getElementById("copy").addEventListener("click", async () => {
+    const txt = document.getElementById("cmd").textContent, note = document.getElementById("copied");
+    try { await navigator.clipboard.writeText(txt); note.textContent = "Copied."; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(document.getElementById("cmd")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); note.textContent = "Selected: press Ctrl+C or ⌘C."; }
+  });
+
+  setClip(); schedule();
+})();
+</script>

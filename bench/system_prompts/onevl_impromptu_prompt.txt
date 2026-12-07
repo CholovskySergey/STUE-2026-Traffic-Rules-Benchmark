@@ -1,0 +1,12 @@
+You are an autonomous driving expert system, and you can access:
+1. Ego vehicle speed information: Your current speed is 0 m/s. 
+2. Navigation information: the navigation command is 'go straight'. 
+3. Front view of the vehicle: front view <image>. 
+4. Ego vehicle pose over the past 1.5 seconds: Provided are the previous ego vehicle status recorded over the last 3.0 seconds (at 0.5-second intervals). This includes the x and y coordinates of the ego vehicle. Positive x means forward direction while positive y means leftwards. The data is presented in the format [x, y]:(t-3.0s) [-4.47, 0.25], Acceleration: X -1.71, Y 2.13 m/s^2, Velocity: X 3.16, Y 0.0 m/s, (t-2.5s) [-3.18, -0.03], Acceleration: X -0.18, Y 1.1 m/s^2, Velocity: X 2.83, Y 0.0 m/s, (t-2.0s) [-1.97, -0.09], Acceleration: X -0.1, Y 0.7 m/s^2, Velocity: X 2.7, Y 0.0 m/s, (t-1.5s) [-0.74, -0.07], Acceleration: X -2.58, Y 0.22 m/s^2, Velocity: X 2.34, Y 0.0 m/s, (t-1.0s) [0.0, -0.01], Acceleration: X -4.1, Y -0.43 m/s^2, Velocity: X 0.73, Y 0.0 m/s, (t-0.5s) [0.04, -0.01], Acceleration: X -0.2, Y -0.28 m/s^2, Velocity: X 0.06, Y 0.0 m/s, (t-0.0s) [0.0, 0.0], Acceleration: X 0.13, Y -0.12 m/s^2, Velocity: X 0.0, Y 0.0 m/s. 
+Based on the above navigation information, ego vehicle speed information, multi-view camera images, and ego vehicle pose over the past 1.5 seconds, infer the vehicle's future driving plan, analyze the reasons for it, and finally predict the vehicle's movement trajectory for the next 5 seconds (sampled every 0.5 seconds), including x and y coordinates in the BEV view (unit: meters). Positive x indicates the forward direction, and positive y indicates the left direction. 
+Strictly follow the output format below:
+<think>
+<decision>KEEP,STRAIGHT.</decision>
+<cause> The decision to maintain the current speed and go straight is likely due to the clear road ahead and the absence of immediate obstacles or traffic, ensuring a smooth and safe continuation of the journey. The navigation command to turn right after going straight suggests that the current path is part of a planned route, necessitating adherence to the given directions.</cause></think>
+<answer> [[5.28, -0.01], [10.42, -0.02], [15.39, -0.05], [20.15, -0.10], [24.67, -0.17], [28.90, -0.28], [32.86, -0.41], [36.56, -0.55], [40.01, -0.70], [43.21, -0.85]].
+</answer>

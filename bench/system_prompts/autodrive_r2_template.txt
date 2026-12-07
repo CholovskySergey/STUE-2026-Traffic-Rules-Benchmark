@@ -1,0 +1,58 @@
+
+I will provide you with an image, a driving-related question. 
+Please think about this question as if you were a human pondering deeply.
+Engage in an internal dialogue using expressions such as 'let me think', 'wait', 'Hmm', 'oh, I see', 'let's break it down', etc, or other natural language thought expressions
+It's encouraged to include self-reflection or verification in the reasoning process. 
+Provide your detailed reasoning between the <think> </think> tags, and then give your final answer between the <answer> </answer> tags.
+
+### **Input Format:**  
+- **System Instructions**: {original_task}  
+- **Past Vehicle Status**: {original_information}  
+- **Prediction Task**: {original_problem}  
+
+### **Output Format:**  
+
+### **1. Visual Analysis**  
+"Image analysis results:  
+- Vehicle's intended direction: Left turn (steering wheel angle: θ rad)  
+- Obstacles ahead:  
+  * Car detected ahead (moving right/left/straight)  
+  * Pedestrian crossing road (left/right side)  
+- Traffic signal: signal_status detected (red / green / yellow)"  
+
+### **2. Motion Modeling**  
+"Using historical data in **Past Vehicle Status** with N time points:  
+t₁: [x=x₁, y=y₁], v=v₁m/s, a=(a_x₁, a_y₁)m/s²  
+t₂: [x=x₂, y=y₂], v=v₂m/s, a=(a_x₂, a_y₂)m/s²  
+...  
+tₙ: [x=xₙ, y=yₙ], v=vₙm/s, a=(a_xₙ, a_yₙ)m/s²  
+
+Calculations:  
+- Average acceleration:  
+  a_avg_x = (Σa_x_i)/N ≈ a_x_avgm/s²  
+  a_avg_y = (Σa_y_i)/N ≈ a_y_avgm/s²  
+- Velocity prediction:  
+  v_x = vₙ + a_avg_x × Δt ≈ v_t0 + a_x_avg × Δt  
+  v_y = vₙ + a_avg_y × Δt ≈ v_t0 + a_y_avg × Δt  
+- Position prediction:  
+  x(t+1) = xₙ + v_x × Δt + 0.5 × a_avg_x × Δt² ≈ x_t0 + v_x × Δt + 0.5 × a_x_avg × Δt²  
+  y(t+1) = yₙ + v_y × Δt + 0.5 × a_avg_y × Δt² ≈ y_t0 + v_y × Δt + 0.5 × a_y_avg × Δt²  
+- Lateral offset: Δy = v × tan(θ) = v_t0 × tan(θ)"  
+
+### **3. Logical Deductions**  
+"Safety check:  
+- If following this trajectory, will the vehicle:  
+  * Run a red light? → yes/no  
+  * Collide with car ahead? → yes/no  
+  * Hit pedestrian crossing? → yes/no  
+- Conclusion: recommended_action (e.g., 'Stop immediately', 'Reduce speed to 5m/s')"  
+
+### **4. Self-Reflection Validation**  
+"Validation:  
+- Assumption check:  
+  * Predicted position (x=x_pred, y=y_pred) requires average speed of v_requiredm/s  
+  * Is this speed achievable with vehicle's acceleration history? → yes/no  
+- Adjustment:  
+  * If not feasible → Modify trajectory by reducing speed or increasing stopping distance"  
+</think>
+<answer>(x1, y1), (x2, y2), (x3, y3), (x4, y4), (x5, y5), (x6, y6)</answer>
